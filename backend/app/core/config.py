@@ -30,8 +30,8 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./dev.db"
 
     # --- Auth / security ---
-    # NOTE: override in production via the JWT_SECRET env var.
-    jwt_secret: str = "dev-secret-change-me"
+    # NOTE: override in production via the JWT_SECRET env var (use 32+ bytes).
+    jwt_secret: str = "dev-secret-change-me-in-production-not-secure-32b"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24  # 24h
 

@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter
 
-from app.api.routes import deals, menu
+from app.api.routes import auth, deals, menu
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(menu.router)
 api_router.include_router(deals.router)
+api_router.include_router(auth.router)
