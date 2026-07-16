@@ -88,7 +88,7 @@ function SignaturePizzas() {
   if (!pizzas) return null
 
   return (
-    <section className="border-y border-line bg-surface/30">
+    <section className="border-y border-line">
       <div className="mx-auto max-w-6xl px-4 py-20">
         <SectionHeading eyebrow="Fan favorites" title="Our signature pizzas" />
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

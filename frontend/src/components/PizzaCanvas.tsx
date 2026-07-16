@@ -1,44 +1,38 @@
-import type { Topping } from '../lib/types'
-import { scatterPositions, toppingEmoji } from '../lib/toppingVisuals'
+import ToppingSprite from './ToppingSprite'
+import { pieceCount, scatterInRegion, spriteFor, type Placement } from '../lib/toppingVisuals'
 
-const PIECES_PER_TOPPING = 6
+export interface PizzaTopping {
+  id: number
+  name: string
+  placement: Placement
+}
 
-/** Renders a stylized pizza with the selected toppings scattered on top. */
-export default function PizzaCanvas({ toppings }: { toppings: Topping[] }) {
+// A real photographic cheese base (Unsplash, license-clear) cropped to a circle,
+// with SVG topping sprites scattered across the chosen region of each topping.
+const BASE_IMG =
+  'https://images.unsplash.com/photo-1548369937-47519962c11a?w=700&q=75&auto=format&fit=crop'
+
+export default function PizzaCanvas({ toppings }: { toppings: PizzaTopping[] }) {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[380px] select-none">
-      {/* Crust */}
-      <div
-        className="absolute inset-0 rounded-full"
-        style={{
-          background: 'radial-gradient(circle at 50% 45%, #e9b16a 0%, #d98f43 78%, #b9722f 100%)',
-          boxShadow: 'inset 0 0 24px rgba(120,60,10,0.55), 0 24px 50px -20px rgba(0,0,0,0.8)',
-        }}
-      />
-      {/* Tomato sauce */}
-      <div
-        className="absolute inset-[7%] rounded-full"
-        style={{ background: 'radial-gradient(circle at 50% 45%, #d33a2c 0%, #b62d22 100%)' }}
-      />
-      {/* Melted cheese */}
-      <div
-        className="absolute inset-[10%] rounded-full"
-        style={{
-          background:
-            'radial-gradient(circle at 38% 34%, #ffe08a 0%, #f6c74e 55%, #edb63c 100%)',
-          boxShadow: 'inset 0 0 30px rgba(180,120,20,0.35)',
-        }}
-      />
+    <div className="relative mx-auto aspect-square w-full max-w-[400px] select-none">
+      {/* Cheese base */}
+      <div className="absolute inset-0 overflow-hidden rounded-full ring-1 ring-black/40 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
+        <img
+          src={BASE_IMG}
+          alt="Pizza base"
+          className="h-full w-full scale-[1.35] object-cover"
+        />
+      </div>
 
       {/* Toppings */}
       {toppings.map((t) =>
-        scatterPositions(t.id, PIECES_PER_TOPPING).map((pos, i) => (
+        scatterInRegion(t.id, t.placement, pieceCount(t.placement)).map((pos, i) => (
           <span
             key={`${t.id}-${i}`}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-2xl drop-shadow-sm sm:text-[1.7rem]"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
             style={{ top: `${pos.top}%`, left: `${pos.left}%` }}
           >
-            {toppingEmoji(t.name)}
+            <ToppingSprite sprite={spriteFor(t.name)} />
           </span>
         )),
       )}

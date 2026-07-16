@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { Placement } from './toppingVisuals'
 
 export interface CartToppingRef {
   id: number
   name: string
   price: number
+  placement: Placement
 }
 
 export interface CartItem {

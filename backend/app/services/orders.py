@@ -45,14 +45,22 @@ async def build_order(db: AsyncSession, user_id: int, payload: CheckoutIn) -> Or
         if product is None or not product.is_available:
             raise CheckoutError(f"Item not available: {item.slug}")
 
+        # A pizza's predefined toppings are already priced into its base — they
+        # are included for free. Only toppings added beyond the defaults cost extra.
+        default_ids = {t.id for t in product.default_toppings}
+
         chosen: list[dict] = []
         toppings_price = Decimal("0.00")
         for tid in item.topping_ids:
             topping = toppings.get(tid)
             if topping is None:
                 raise CheckoutError(f"Unknown topping: {tid}")
-            chosen.append({"name": topping.name, "price": float(topping.price)})
-            toppings_price += topping.price
+            included = tid in default_ids
+            charge = Decimal("0.00") if included else topping.price
+            chosen.append(
+                {"name": topping.name, "price": float(charge), "included": included}
+            )
+            toppings_price += charge
 
         if chosen and not product.is_customizable:
             raise CheckoutError(f"{product.name} cannot be customized")

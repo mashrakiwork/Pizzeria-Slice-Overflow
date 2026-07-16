@@ -62,5 +62,6 @@ async def test_list_toppings(client):
     r = await client.get("/api/menu/toppings")
     assert r.status_code == 200
     body = r.json()
-    assert len(body) == 1
-    assert body[0]["kind"] == "veggie"
+    names = {t["name"] for t in body}
+    assert {"Mushrooms", "Onions"} <= names
+    assert all(t["kind"] == "veggie" for t in body)

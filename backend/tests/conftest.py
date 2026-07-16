@@ -42,9 +42,11 @@ async def client():
         await db.flush()
 
         mushrooms = Topping(name="Mushrooms", kind=ToppingKind.veggie, price=Decimal("1.00"))
+        onions = Topping(name="Onions", kind=ToppingKind.veggie, price=Decimal("0.80"))
         db.add_all(
             [
                 mushrooms,
+                onions,
                 Product(
                     category_id=pizzas.id, name="Margherita", slug="margherita",
                     description="Tomato, mozzarella, basil.", base_price=Decimal("9.90"),

@@ -10,36 +10,42 @@ async def _auth_header(client, email="buyer@example.com"):
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
+async def _topping_id(client, name):
+    toppings = (await client.get("/api/menu/toppings")).json()
+    return next(t["id"] for t in toppings if t["name"] == name)
+
+
 @pytest_asyncio.fixture
 async def mushroom_id(client):
-    toppings = (await client.get("/api/menu/toppings")).json()
-    return next(t["id"] for t in toppings if t["name"] == "Mushrooms")
+    return await _topping_id(client, "Mushrooms")
 
 
 DELIVERY = {"name": "Alex", "phone": "+972500000000", "address": "12 Basil Street"}
 
 
-async def test_checkout_computes_totals_server_side(client, mushroom_id):
+async def test_default_toppings_are_free_extras_are_charged(client):
     headers = await _auth_header(client)
+    mushroom = await _topping_id(client, "Mushrooms")  # pepperoni's default -> free
+    onions = await _topping_id(client, "Onions")  # extra -> charged 0.80
     body = {
         "items": [
-            {"slug": "pepperoni", "topping_ids": [mushroom_id], "quantity": 2},
+            {"slug": "pepperoni", "topping_ids": [mushroom, onions], "quantity": 2},
             {"slug": "coca-cola", "quantity": 1},
         ],
         "delivery": DELIVERY,
     }
     r = await client.post("/api/orders", json=body, headers=headers)
     assert r.status_code == 201
-    data = r.json()
+    order = r.json()["order"]
 
-    # pepperoni 11.90 + mushroom 1.00 = 12.90 x2 = 25.80; cola 2.50; +2.50 delivery
-    order = data["order"]
-    assert order["subtotal"] == 28.30
-    assert order["delivery_fee"] == 2.50
-    assert order["total"] == 30.80
-    assert order["payment_status"] == "unpaid"
-    assert order["items"][0]["toppings"] == [{"name": "Mushrooms", "price": 1.0}]
-    assert data["mock"] is True  # no Stripe key configured in tests
+    # pepperoni 11.90 + mushroom(included 0) + onions 0.80 = 12.70 x2 = 25.40;
+    # cola 2.50; subtotal 27.90; +2.50 delivery = 30.40
+    assert order["subtotal"] == 27.90
+    assert order["total"] == 30.40
+    item = order["items"][0]
+    assert {"name": "Mushrooms", "price": 0.0, "included": True} in item["toppings"]
+    assert {"name": "Onions", "price": 0.8, "included": False} in item["toppings"]
+    assert r.json()["mock"] is True  # no Stripe key configured in tests
 
 
 async def test_confirm_marks_order_paid(client):

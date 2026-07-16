@@ -6,16 +6,16 @@
  * Defined in @theme so Tailwind generates utilities (bg-surface, …).  *
  * ------------------------------------------------------------------ */
 @theme {
-  /* Surfaces — cool neutral near-blacks (no brown) */
-  --color-night: #0c0c10;
-  --color-surface: #15151c;
-  --color-raise: #1f1f28;
-  --color-line: #2a2a35;
-  --color-charcoal: #08080b;
+  /* Surfaces — cool neutral, with strong elevation steps so cards clearly pop */
+  --color-night: #08080b;
+  --color-surface: #24242f;
+  --color-raise: #313140;
+  --color-line: #4a4a5c;
+  --color-charcoal: #050507;
 
   /* Text */
   --color-cream: #f7f7fa;
-  --color-muted: #9a9aa8;
+  --color-muted: #aeaebd;
 
   /* Brand accents — vibrant */
   --color-orange: #ff7a18;
