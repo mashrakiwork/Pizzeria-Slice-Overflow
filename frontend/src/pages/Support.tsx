@@ -4,7 +4,7 @@ import { SectionHeading } from '../components/StateBlocks'
 const faqs = [
   {
     q: 'How do I track my order?',
-    a: 'Once you place an order you\'ll get a confirmation with a live status. Delivery usually takes 30–45 minutes.',
+    a: "Once you place an order you'll get a confirmation with a live status. Delivery usually takes 30–45 minutes.",
   },
   {
     q: 'Do I need an account to order?',
@@ -23,25 +23,28 @@ const faqs = [
 function Faq({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-xl bg-white ring-1 ring-crust-deep">
+    <div className="rounded-xl bg-surface ring-1 ring-line">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold"
+        className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold text-cream"
       >
         {q}
-        <span className={`transition-transform ${open ? 'rotate-45' : ''}`}>＋</span>
+        <span className={`text-orange transition-transform ${open ? 'rotate-45' : ''}`}>＋</span>
       </button>
-      {open && <p className="px-5 pb-5 text-ink-soft">{a}</p>}
+      {open && <p className="px-5 pb-5 text-muted">{a}</p>}
     </div>
   )
 }
+
+const inputClass =
+  'w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-cream outline-none placeholder:text-muted focus:border-orange'
 
 export default function Support() {
   const [sent, setSent] = useState(false)
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12">
+    <div className="mx-auto max-w-4xl px-4 py-14">
       <SectionHeading eyebrow="We're here to help" title="Support" />
 
       <div className="mt-10 grid gap-10 md:grid-cols-2">
@@ -68,26 +71,12 @@ export default function Support() {
                 setSent(true)
               }}
             >
-              <input
-                required
-                placeholder="Your name"
-                className="w-full rounded-lg border border-crust-deep bg-white px-4 py-2.5 outline-none focus:border-tomato"
-              />
-              <input
-                required
-                type="email"
-                placeholder="Email address"
-                className="w-full rounded-lg border border-crust-deep bg-white px-4 py-2.5 outline-none focus:border-tomato"
-              />
-              <textarea
-                required
-                rows={4}
-                placeholder="How can we help?"
-                className="w-full rounded-lg border border-crust-deep bg-white px-4 py-2.5 outline-none focus:border-tomato"
-              />
+              <input required placeholder="Your name" className={inputClass} />
+              <input required type="email" placeholder="Email address" className={inputClass} />
+              <textarea required rows={4} placeholder="How can we help?" className={inputClass} />
               <button
                 type="submit"
-                className="w-full rounded-full bg-tomato px-6 py-3 font-semibold text-white transition-transform hover:scale-[1.02]"
+                className="w-full rounded-full bg-orange px-6 py-3 font-semibold text-charcoal transition-transform hover:scale-[1.02]"
               >
                 Send message
               </button>

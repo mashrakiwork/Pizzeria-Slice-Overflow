@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router-dom'
+import Logo from './Logo'
 
 const links = [
   { to: '/menu', label: 'Menu' },
@@ -10,13 +11,10 @@ const links = [
 
 export default function Navbar() {
   return (
-    <header className="sticky top-0 z-40 border-b border-crust-deep bg-crust/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-night/80 backdrop-blur-md">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link to="/" className="flex items-center gap-2 text-ink">
-          <span className="text-2xl">🍕</span>
-          <span className="font-display text-xl font-extrabold tracking-tight">
-            Forno <span className="text-tomato">Rosso</span>
-          </span>
+        <Link to="/" aria-label="SliceOverflow home">
+          <Logo />
         </Link>
 
         <div className="hidden items-center gap-1 md:flex">
@@ -26,7 +24,7 @@ export default function Navbar() {
               to={l.to}
               className={({ isActive }) =>
                 `rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                  isActive ? 'bg-tomato/10 text-tomato' : 'text-ink-soft hover:text-ink'
+                  isActive ? 'bg-orange/15 text-orange' : 'text-muted hover:text-cream'
                 }`
               }
             >
@@ -37,7 +35,7 @@ export default function Navbar() {
 
         <Link
           to="/cart"
-          className="flex items-center gap-2 rounded-full bg-tomato px-4 py-2 text-sm font-semibold text-white shadow-warm transition-transform hover:scale-105"
+          className="flex items-center gap-2 rounded-full bg-orange px-4 py-2 text-sm font-semibold text-charcoal shadow-warm transition-transform hover:scale-105"
         >
           <span>🛒</span>
           <span className="hidden sm:inline">Cart</span>

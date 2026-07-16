@@ -3,9 +3,9 @@
 Run with:  python -m app.seed
 Re-running clears the existing menu and reinserts it (safe for dev).
 
-NOTE: image_url values use deterministic placeholder images for now. They are
-replaced with curated, license-clear food photography (Unsplash / Pexels) during
-the frontend phase.
+All product/deal imagery is curated, license-clear food photography from
+Unsplash (free for commercial use, no attribution required). Every photo ID
+below was visually verified to match the item it represents. See CREDITS.md.
 """
 
 import asyncio
@@ -20,9 +20,44 @@ from app.models.deal import Deal
 from app.models.product import Product
 from app.models.topping import Topping, ToppingKind
 
+# Slug -> Unsplash photo ID (verified against the actual dish).
+_PHOTOS = {
+    # Pizzas
+    "margherita": "1574071318508-1cdbab80d002",
+    "pepperoni": "1628840042765-356cda07504e",
+    "quattro-formaggi": "1585238342024-78d387f4a707",
+    "veggie-supreme": "1590947132387-155cc02f3212",
+    "bbq-chicken": "1565299624946-b28f40a0ae38",
+    "hawaiian": "1594007654729-407eedc4be65",
+    # Drinks
+    "coca-cola": "1554866585-cd94860890b7",
+    "sprite": "1625772299848-391b6a87d7b3",
+    "fresh-lemonade": "1621263764928-df1444c5e859",
+    "sparkling-water": "1546171753-97d7676e4602",
+    "orange-juice": "1613478223719-2ab802602423",
+    # Desserts
+    "tiramisu": "1571877227200-a0d98ea607e9",
+    "chocolate-lava-cake": "1624353365286-3f8d62daad51",
+    "cheesecake": "1533134242443-d4fd215305ad",
+    # Sides
+    "garlic-bread": "1531749668029-2db88e4276c7",
+    "mozzarella-sticks": "1548340748-6d2b7d7da280",
+    "caesar-salad": "1550304943-4f24f54ddde9",
+    "chicken-wings": "1608039755401-742074f0548d",
+    # Deal banners
+    "deal-tuesday": "1604382354936-07c5d9983bd3",
+    "deal-bbq": "1565299624946-b28f40a0ae38",
+    "deal-weekend": "1574071318508-1cdbab80d002",
+    "deal-launch": "1513104890138-7c749659a591",
+}
+
+# A safe, appetizing fallback (the hero pizza) if a slug is ever missing.
+_FALLBACK_PHOTO = "1513104890138-7c749659a591"
+
 
 def img(slug: str) -> str:
-    return f"https://picsum.photos/seed/{slug}/600/400"
+    photo_id = _PHOTOS.get(slug, _FALLBACK_PHOTO)
+    return f"https://images.unsplash.com/photo-{photo_id}?w=800&q=70&auto=format&fit=crop"
 
 
 CATEGORIES = [
@@ -126,14 +161,9 @@ async def seed() -> None:
             )
 
         for name, kind, price in TOPPINGS:
-            db.add(
-                Topping(
-                    name=name,
-                    kind=kind,
-                    price=Decimal(price),
-                    image_url=img(f"topping-{name.lower().replace(' ', '-')}"),
-                )
-            )
+            # Toppings are rendered as graphics in the pizza builder, not photos,
+            # so no image URL is stored.
+            db.add(Topping(name=name, kind=kind, price=Decimal(price), image_url=""))
 
         await db.flush()  # assign product IDs before linking deals
 

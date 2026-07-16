@@ -21,7 +21,7 @@ export default function Menu() {
   const tabs = [{ slug: '', name: 'All' }, ...(categories ?? [])]
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
+    <div className="mx-auto max-w-6xl px-4 py-14">
       <SectionHeading eyebrow="Our menu" title="Pick your favorites" />
 
       <div className="mt-8 flex flex-col items-center gap-4">
@@ -33,8 +33,8 @@ export default function Menu() {
               onClick={() => setCategory(t.slug)}
               className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
                 category === t.slug
-                  ? 'bg-tomato text-white shadow-warm'
-                  : 'bg-white text-ink-soft ring-1 ring-crust-deep hover:text-ink'
+                  ? 'bg-orange text-charcoal shadow-warm'
+                  : 'bg-surface text-muted ring-1 ring-line hover:text-cream'
               }`}
             >
               {t.name}
@@ -47,7 +47,7 @@ export default function Menu() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search the menu…"
-          className="w-full max-w-sm rounded-full border border-crust-deep bg-white px-5 py-2.5 text-sm outline-none focus:border-tomato focus:ring-2 focus:ring-tomato/20"
+          className="w-full max-w-sm rounded-full border border-line bg-surface px-5 py-2.5 text-sm text-cream outline-none placeholder:text-muted focus:border-orange focus:ring-2 focus:ring-orange/20"
         />
       </div>
 
@@ -57,7 +57,7 @@ export default function Menu() {
       {!loading && products && (
         <>
           {products.length === 0 ? (
-            <p className="py-16 text-center text-ink-soft">No items match your search.</p>
+            <p className="py-16 text-center text-muted">No items match your search.</p>
           ) : (
             <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((p) => (

@@ -17,7 +17,7 @@ export default function Deals() {
       {loading && <Spinner />}
       {!loading && deals && (
         deals.length === 0 ? (
-          <p className="py-16 text-center text-ink-soft">No active deals right now — check back soon!</p>
+          <p className="py-16 text-center text-muted">No active deals right now — check back soon!</p>
         ) : (
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {deals.map((deal) => (

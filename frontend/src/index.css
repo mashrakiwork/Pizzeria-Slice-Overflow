@@ -1,23 +1,33 @@
 @import 'tailwindcss';
 
-/* Design tokens — a warm, appetizing pizzeria palette.
-   Defined in @theme so Tailwind generates utilities (bg-tomato, text-ink, …). */
+/* ------------------------------------------------------------------ *
+ * SliceOverflow design tokens — warm, dark-by-default pizzeria theme. *
+ * Defined in @theme so Tailwind generates utilities (bg-surface, …).  *
+ * ------------------------------------------------------------------ */
 @theme {
-  --color-crust: #fbf6ef;
-  --color-crust-deep: #f2e8db;
-  --color-ink: #201a17;
-  --color-ink-soft: #6b5d54;
+  /* Surfaces (deep, warm espresso tones) */
+  --color-night: #17100b;
+  --color-surface: #221812;
+  --color-raise: #2e2017;
+  --color-line: #3b2c21;
+  --color-charcoal: #0e0a07;
 
-  --color-tomato: #d7263d;
-  --color-tomato-dark: #a81d30;
-  --color-basil: #3e7c4a;
-  --color-amber: #f2a64b;
-  --color-charcoal: #17130f;
+  /* Text */
+  --color-cream: #f6efe7;
+  --color-muted: #b7a596;
 
+  /* Brand accents */
+  --color-orange: #f5872a;
+  --color-orange-bright: #ff9f45;
+  --color-tomato: #e24a3f;
+  --color-basil: #6cbf5b;
+  --color-amber: #f2b544;
+
+  /* Typography */
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-warm: 0 10px 30px -12px rgba(120, 40, 20, 0.35);
+  --shadow-warm: 0 18px 44px -20px rgba(0, 0, 0, 0.75);
 }
 
 html {
@@ -25,8 +35,8 @@ html {
 }
 
 body {
-  background-color: var(--color-crust);
-  color: var(--color-ink);
+  background-color: var(--color-night);
+  color: var(--color-cream);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -36,4 +46,10 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
+}
+
+/* Subtle film-grain-free warm vignette hook usable via .warm-radial */
+.warm-radial {
+  background-image: radial-gradient(circle at 30% 20%, rgba(245, 135, 42, 0.12), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(226, 74, 63, 0.12), transparent 45%);
 }
