@@ -1,0 +1,47 @@
+"""Application configuration, loaded from environment variables / .env.
+
+Uses pydantic-settings so every setting is validated and typed. The app runs
+with zero setup out of the box (SQLite dev database) and switches to
+PostgreSQL simply by setting DATABASE_URL — see .env.example.
+"""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # --- General ---
+    app_name: str = "Pizzeria API"
+    environment: Literal["dev", "test", "prod"] = "dev"
+    debug: bool = True
+
+    # --- Database ---
+    # Default is a zero-config async SQLite file so the project runs instantly.
+    # In Docker / production this is overridden with a PostgreSQL URL, e.g.
+    #   postgresql+psycopg://pizzeria:pizzeria@db:5432/pizzeria
+    database_url: str = "sqlite+aiosqlite:///./dev.db"
+
+    # --- Auth / security ---
+    # NOTE: override in production via the JWT_SECRET env var.
+    jwt_secret: str = "dev-secret-change-me"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60 * 24  # 24h
+
+    # --- CORS (frontend origin) ---
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
