@@ -6,6 +6,7 @@ The get_db dependency is overridden to use that database, and a small menu is
 seeded so the API has something to return.
 """
 
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import httpx
@@ -17,6 +18,7 @@ import app.models  # noqa: F401  (register models on Base.metadata)
 from app.core.database import Base, get_db
 from app.main import app
 from app.models.category import Category
+from app.models.deal import Deal
 from app.models.product import Product
 from app.models.topping import Topping, ToppingKind
 
@@ -62,6 +64,27 @@ async def client():
             ]
         )
         db.add(Topping(name="Mushrooms", kind=ToppingKind.veggie, price=Decimal("1.00")))
+        await db.flush()
+
+        margherita = await db.get(Product, 1)
+        now = datetime.now(UTC)
+        db.add_all(
+            [
+                Deal(
+                    title="Active Deal", description="On now.", discount_percent=20,
+                    starts_at=now - timedelta(hours=1), ends_at=now + timedelta(hours=1),
+                    is_featured=True, product_id=margherita.id,
+                ),
+                Deal(
+                    title="Expired Deal", description="Over.", discount_percent=50,
+                    starts_at=now - timedelta(days=2), ends_at=now - timedelta(days=1),
+                ),
+                Deal(
+                    title="Upcoming Deal", description="Later.", discount_percent=30,
+                    starts_at=now + timedelta(days=1), ends_at=now + timedelta(days=2),
+                ),
+            ]
+        )
         await db.commit()
 
     async def override_get_db():

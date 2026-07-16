@@ -9,12 +9,14 @@ the frontend phase.
 """
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
 from app.core.database import AsyncSessionLocal
 from app.models.category import Category
+from app.models.deal import Deal
 from app.models.product import Product
 from app.models.topping import Topping, ToppingKind
 
@@ -93,8 +95,10 @@ TOPPINGS = [
 
 
 async def seed() -> None:
+    now = datetime.now(UTC)
     async with AsyncSessionLocal() as db:
-        # Clear existing menu (order matters: products reference categories).
+        # Clear existing data (order matters due to foreign keys).
+        await db.execute(delete(Deal))
         await db.execute(delete(Product))
         await db.execute(delete(Topping))
         await db.execute(delete(Category))
@@ -131,11 +135,64 @@ async def seed() -> None:
                 )
             )
 
+        await db.flush()  # assign product IDs before linking deals
+
+        # Look up a couple of products to attach product-specific deals.
+        bbq = (
+            await db.execute(select(Product).where(Product.slug == "bbq-chicken"))
+        ).scalar_one()
+        margherita = (
+            await db.execute(select(Product).where(Product.slug == "margherita"))
+        ).scalar_one()
+
+        deals = [
+            # Active now, featured, whole-menu style deal.
+            Deal(
+                title="Two-Pizza Tuesday",
+                description="25% off every pizza, all day. Grab a friend.",
+                image_url=img("deal-tuesday"),
+                discount_percent=25,
+                starts_at=now - timedelta(hours=6),
+                ends_at=now + timedelta(days=3),
+                is_featured=True,
+            ),
+            # Active now, tied to a specific product.
+            Deal(
+                title="BBQ Chicken Special",
+                description="Our BBQ Chicken pizza, 20% off this week only.",
+                image_url=img("deal-bbq"),
+                discount_percent=20,
+                starts_at=now - timedelta(days=1),
+                ends_at=now + timedelta(days=5),
+                product_id=bbq.id,
+            ),
+            # Upcoming — should be hidden until it starts.
+            Deal(
+                title="Weekend Margherita Madness",
+                description="30% off the classic Margherita. Starts soon!",
+                image_url=img("deal-weekend"),
+                discount_percent=30,
+                starts_at=now + timedelta(days=2),
+                ends_at=now + timedelta(days=4),
+                product_id=margherita.id,
+            ),
+            # Expired — proves offers disappear automatically once ended.
+            Deal(
+                title="Launch Week Giveaway",
+                description="15% off everything to celebrate our opening.",
+                image_url=img("deal-launch"),
+                discount_percent=15,
+                starts_at=now - timedelta(days=10),
+                ends_at=now - timedelta(days=1),
+            ),
+        ]
+        db.add_all(deals)
+
         await db.commit()
 
     print(
         f"Seeded {len(CATEGORIES)} categories, {len(PRODUCTS)} products, "
-        f"{len(TOPPINGS)} toppings."
+        f"{len(TOPPINGS)} toppings, 4 deals (2 active, 1 upcoming, 1 expired)."
     )
 
 
