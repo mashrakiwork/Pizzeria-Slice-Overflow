@@ -15,7 +15,6 @@ export default function Footer() {
           <h4 className="font-semibold">Explore</h4>
           <ul className="mt-3 space-y-2 text-sm text-muted">
             <li><Link to="/menu" className="hover:text-orange">Menu</Link></li>
-            <li><Link to="/builder" className="hover:text-orange">Build a Pizza</Link></li>
             <li><Link to="/deals" className="hover:text-orange">Deals</Link></li>
           </ul>
         </div>

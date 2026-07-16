@@ -3,7 +3,6 @@ import Logo from './Logo'
 
 const links = [
   { to: '/menu', label: 'Menu' },
-  { to: '/builder', label: 'Build a Pizza' },
   { to: '/deals', label: 'Deals' },
   { to: '/about', label: 'About' },
   { to: '/support', label: 'Support' },

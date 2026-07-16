@@ -26,24 +26,21 @@ function Hero() {
         </span>
         <h1 className="mt-6 max-w-2xl font-display text-5xl font-extrabold leading-[1.05] sm:text-7xl">
           Pizza, built<br />
-          <span className="text-orange">exactly</span> your way.
+          <span className="text-gradient">exactly</span> your way.
         </h1>
         <p className="mt-6 max-w-lg text-lg text-muted">
           Hand-stretched bases, San Marzano tomatoes, and a topping bar that's all yours.
-          Design your slice, we'll fire it to order.
+          Pick a pizza, make it yours, we'll fire it to order.
         </p>
         <div className="mt-9 flex flex-wrap gap-3">
-          <Link
-            to="/builder"
-            className="rounded-full bg-orange px-7 py-3.5 font-semibold text-charcoal shadow-warm transition-transform hover:scale-105"
-          >
-            Build your pizza
+          <Link to="/menu" className="btn-primary rounded-full px-7 py-3.5 font-semibold">
+            Order now
           </Link>
           <Link
-            to="/menu"
+            to="/deals"
             className="rounded-full border border-line bg-surface/50 px-7 py-3.5 font-semibold text-cream backdrop-blur transition-colors hover:bg-surface"
           >
-            Browse the menu
+            View deals
           </Link>
         </div>
 
@@ -146,13 +143,10 @@ function CtaBand() {
       <div className="warm-radial overflow-hidden rounded-3xl border border-line bg-surface px-6 py-14 text-center">
         <h2 className="font-display text-3xl font-bold sm:text-4xl">Hungry yet?</h2>
         <p className="mx-auto mt-3 max-w-md text-muted">
-          Your perfect pizza is three taps away. No account needed to order.
+          Your perfect pizza is a few taps away. No account needed to order.
         </p>
-        <Link
-          to="/builder"
-          className="mt-7 inline-block rounded-full bg-orange px-8 py-3.5 font-semibold text-charcoal shadow-warm transition-transform hover:scale-105"
-        >
-          Start building
+        <Link to="/menu" className="btn-primary mt-7 inline-block rounded-full px-8 py-3.5 font-semibold">
+          Start your order
         </Link>
       </div>
     </section>

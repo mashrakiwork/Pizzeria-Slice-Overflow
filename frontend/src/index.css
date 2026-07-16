@@ -1,33 +1,35 @@
 @import 'tailwindcss';
 
 /* ------------------------------------------------------------------ *
- * SliceOverflow design tokens — warm, dark-by-default pizzeria theme. *
+ * SliceOverflow design tokens — modern, dark, high-contrast.          *
+ * Neutral near-black surfaces + a vibrant orange→red accent.          *
  * Defined in @theme so Tailwind generates utilities (bg-surface, …).  *
  * ------------------------------------------------------------------ */
 @theme {
-  /* Surfaces (deep, warm espresso tones) */
-  --color-night: #17100b;
-  --color-surface: #221812;
-  --color-raise: #2e2017;
-  --color-line: #3b2c21;
-  --color-charcoal: #0e0a07;
+  /* Surfaces — cool neutral near-blacks (no brown) */
+  --color-night: #0c0c10;
+  --color-surface: #15151c;
+  --color-raise: #1f1f28;
+  --color-line: #2a2a35;
+  --color-charcoal: #08080b;
 
   /* Text */
-  --color-cream: #f6efe7;
-  --color-muted: #b7a596;
+  --color-cream: #f7f7fa;
+  --color-muted: #9a9aa8;
 
-  /* Brand accents */
-  --color-orange: #f5872a;
-  --color-orange-bright: #ff9f45;
-  --color-tomato: #e24a3f;
-  --color-basil: #6cbf5b;
-  --color-amber: #f2b544;
+  /* Brand accents — vibrant */
+  --color-orange: #ff7a18;
+  --color-orange-bright: #ff9a45;
+  --color-tomato: #ff3d57;
+  --color-basil: #35d07f;
+  --color-amber: #ffca45;
 
   /* Typography */
   --font-display: 'Playfair Display', ui-serif, Georgia, serif;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-warm: 0 18px 44px -20px rgba(0, 0, 0, 0.75);
+  --shadow-warm: 0 18px 50px -22px rgba(0, 0, 0, 0.85);
+  --shadow-glow: 0 10px 40px -12px rgba(255, 122, 24, 0.45);
 }
 
 html {
@@ -48,8 +50,30 @@ h3,
   font-family: var(--font-display);
 }
 
-/* Subtle film-grain-free warm vignette hook usable via .warm-radial */
+/* Vibrant primary button — orange→red gradient with a soft glow. */
+.btn-primary {
+  background-image: linear-gradient(135deg, var(--color-orange), var(--color-tomato));
+  color: #fff;
+  box-shadow: var(--shadow-glow);
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+.btn-primary:hover {
+  transform: scale(1.05);
+  filter: brightness(1.06);
+}
+
+/* Accent gradient text for headline highlights. */
+.text-gradient {
+  background-image: linear-gradient(120deg, var(--color-orange-bright), var(--color-tomato));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle brand glow blobs behind sections. */
 .warm-radial {
-  background-image: radial-gradient(circle at 30% 20%, rgba(245, 135, 42, 0.12), transparent 45%),
-    radial-gradient(circle at 80% 80%, rgba(226, 74, 63, 0.12), transparent 45%);
+  background-image: radial-gradient(circle at 25% 20%, rgba(255, 122, 24, 0.16), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(255, 61, 87, 0.14), transparent 45%);
 }

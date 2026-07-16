@@ -19,11 +19,6 @@ export default function DealCard({ deal }: { deal: Deal }) {
         <span className="absolute right-3 top-3 rounded-full bg-amber px-3 py-1 text-sm font-bold text-charcoal shadow">
           −{deal.discount_percent}%
         </span>
-        {deal.is_featured && (
-          <span className="absolute left-3 top-3 rounded-full bg-tomato px-3 py-1 text-xs font-semibold text-white">
-            ⭐ Featured
-          </span>
-        )}
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h3 className="font-display text-lg font-bold text-cream">{deal.title}</h3>
