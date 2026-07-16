@@ -36,7 +36,20 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 24  # 24h
 
     # --- CORS (frontend origin) ---
-    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5188",
+        "http://127.0.0.1:5188",
+    ]
+
+    # --- Payments (Stripe test mode) ---
+    # Leave blank to run with a mock payment provider (dev). Set TEST keys to
+    # enable real Stripe: https://dashboard.stripe.com/test/apikeys
+    stripe_secret_key: str = ""
+    stripe_publishable_key: str = ""
+    currency: str = "usd"
+    delivery_fee: float = 2.50
 
 
 @lru_cache
