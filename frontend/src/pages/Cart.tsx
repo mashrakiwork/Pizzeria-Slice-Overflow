@@ -102,16 +102,12 @@ export default function Cart() {
               <dd className="text-orange">{formatPrice(total)}</dd>
             </div>
           </dl>
-          <button
-            type="button"
-            disabled
-            className="btn-primary mt-6 w-full cursor-not-allowed rounded-full px-6 py-3 font-semibold opacity-60"
+          <Link
+            to="/checkout"
+            className="btn-primary mt-6 block w-full rounded-full px-6 py-3 text-center font-semibold"
           >
-            Checkout
-          </button>
-          <p className="mt-2 text-center text-xs text-muted">
-            Accounts, delivery details & payment are the next build step.
-          </p>
+            Go to checkout
+          </Link>
         </aside>
       </div>
     </div>

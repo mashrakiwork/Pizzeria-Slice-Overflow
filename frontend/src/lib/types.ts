@@ -55,3 +55,45 @@ export interface Deal {
   seconds_remaining: number | null
   product: DealProduct | null
 }
+
+export interface User {
+  id: number
+  email: string | null
+  phone: string | null
+  full_name: string
+  is_guest: boolean
+}
+
+export interface AuthToken {
+  access_token: string
+  token_type: string
+}
+
+export interface OrderItem {
+  name: string
+  unit_price: number
+  quantity: number
+  line_total: number
+  toppings: { name: string; price: number }[]
+}
+
+export interface Order {
+  id: number
+  status: string
+  payment_status: string
+  delivery_name: string
+  delivery_phone: string
+  delivery_address: string
+  subtotal: number
+  delivery_fee: number
+  total: number
+  created_at: string
+  items: OrderItem[]
+}
+
+export interface CheckoutResponse {
+  order: Order
+  client_secret: string
+  publishable_key: string
+  mock: boolean
+}
