@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.router import api_router
 from app.core.config import settings
 
 
@@ -35,3 +36,6 @@ app.add_middleware(
 async def health() -> dict[str, str]:
     """Liveness probe used by Docker / the hosting platform."""
     return {"status": "ok", "environment": settings.environment}
+
+
+app.include_router(api_router)
