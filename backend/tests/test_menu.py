@@ -47,6 +47,17 @@ async def test_product_detail_and_404(client):
     assert missing.status_code == 404
 
 
+async def test_product_detail_includes_default_toppings(client):
+    toppings = {t["name"]: t["id"] for t in (await client.get("/api/menu/toppings")).json()}
+
+    pepperoni = (await client.get("/api/menu/products/pepperoni")).json()
+    assert pepperoni["default_topping_ids"] == [toppings["Mushrooms"]]
+
+    # Margherita is intentionally "clean" — no default toppings.
+    margherita = (await client.get("/api/menu/products/margherita")).json()
+    assert margherita["default_topping_ids"] == []
+
+
 async def test_list_toppings(client):
     r = await client.get("/api/menu/toppings")
     assert r.status_code == 200

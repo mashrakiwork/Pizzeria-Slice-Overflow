@@ -1,13 +1,26 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useCart } from '../lib/cart'
 import { formatPrice } from '../lib/format'
 import type { Product } from '../lib/types'
 
-interface Props {
-  product: Product
-  onAdd?: (product: Product) => void
-}
+export default function ProductCard({ product }: { product: Product }) {
+  const { addItem } = useCart()
+  const [added, setAdded] = useState(false)
 
-export default function ProductCard({ product, onAdd }: Props) {
+  function handleAdd() {
+    addItem({
+      slug: product.slug,
+      name: product.name,
+      imageUrl: product.image_url,
+      basePrice: product.base_price,
+      toppings: [],
+      quantity: 1,
+    })
+    setAdded(true)
+    setTimeout(() => setAdded(false), 1200)
+  }
+
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl bg-surface shadow-warm ring-1 ring-line transition-transform hover:-translate-y-1">
       <div className="relative aspect-[4/3] overflow-hidden bg-raise">
@@ -33,10 +46,10 @@ export default function ProductCard({ product, onAdd }: Props) {
           ) : (
             <button
               type="button"
-              onClick={() => onAdd?.(product)}
+              onClick={handleAdd}
               className="btn-primary rounded-full px-4 py-2 text-sm font-semibold"
             >
-              Add +
+              {added ? '✓ Added' : 'Add +'}
             </button>
           )}
         </div>

@@ -40,17 +40,21 @@ async def client():
         drinks = Category(name="Drinks", slug="drinks", sort_order=2)
         db.add_all([pizzas, drinks])
         await db.flush()
+
+        mushrooms = Topping(name="Mushrooms", kind=ToppingKind.veggie, price=Decimal("1.00"))
         db.add_all(
             [
+                mushrooms,
                 Product(
                     category_id=pizzas.id, name="Margherita", slug="margherita",
                     description="Tomato, mozzarella, basil.", base_price=Decimal("9.90"),
                     is_customizable=True,
                 ),
                 Product(
+                    # Pepperoni ships with Mushrooms as a default topping.
                     category_id=pizzas.id, name="Pepperoni", slug="pepperoni",
                     description="Pepperoni and mozzarella.", base_price=Decimal("11.90"),
-                    is_customizable=True,
+                    is_customizable=True, default_toppings=[mushrooms],
                 ),
                 Product(
                     category_id=drinks.id, name="Coca-Cola", slug="coca-cola",
@@ -63,7 +67,6 @@ async def client():
                 ),
             ]
         )
-        db.add(Topping(name="Mushrooms", kind=ToppingKind.veggie, price=Decimal("1.00")))
         await db.flush()
 
         margherita = await db.get(Product, 1)

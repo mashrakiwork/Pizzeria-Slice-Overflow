@@ -8,7 +8,7 @@ from app.core.database import get_db
 from app.models.category import Category
 from app.models.product import Product
 from app.models.topping import Topping
-from app.schemas.menu import CategoryOut, ProductOut, ToppingOut
+from app.schemas.menu import CategoryOut, ProductDetailOut, ProductOut, ToppingOut
 
 router = APIRouter(prefix="/menu", tags=["menu"])
 
@@ -42,13 +42,16 @@ async def list_products(
     return result.scalars().all()
 
 
-@router.get("/products/{slug}", response_model=ProductOut)
+@router.get("/products/{slug}", response_model=ProductDetailOut)
 async def get_product(slug: str, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(Product).where(Product.slug == slug))
     product = result.scalar_one_or_none()
     if product is None:
         raise HTTPException(status_code=404, detail="Product not found")
-    return product
+    return ProductDetailOut(
+        **ProductOut.model_validate(product).model_dump(),
+        default_topping_ids=[t.id for t in product.default_toppings],
+    )
 
 
 @router.get("/toppings", response_model=list[ToppingOut])

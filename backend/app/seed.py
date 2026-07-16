@@ -12,7 +12,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 
 from app.core.database import AsyncSessionLocal
 from app.models.category import Category
@@ -128,6 +128,17 @@ TOPPINGS = [
     ("Garlic Sauce", ToppingKind.sauce, "0.60"),
 ]
 
+# Toppings each pizza ships with. The builder pre-loads exactly these when a
+# pizza is selected. Margherita is intentionally "clean" (just its base).
+DEFAULT_TOPPINGS = {
+    "margherita": [],
+    "pepperoni": ["Pepperoni"],
+    "quattro-formaggi": ["Extra Mozzarella", "Parmesan", "Feta", "Gorgonzola"],
+    "veggie-supreme": ["Bell Peppers", "Mushrooms", "Onions", "Black Olives", "Sweet Corn"],
+    "bbq-chicken": ["Grilled Chicken", "Onions", "BBQ Sauce"],
+    "hawaiian": ["Ham"],
+}
+
 
 async def seed() -> None:
     now = datetime.now(UTC)
@@ -146,34 +157,38 @@ async def seed() -> None:
             categories[cat.slug] = cat
         await db.flush()  # assign category IDs
 
+        products: dict[str, Product] = {}
         for cat_slug, name, slug, desc, price, customizable in PRODUCTS:
-            db.add(
-                Product(
-                    category_id=categories[cat_slug].id,
-                    name=name,
-                    slug=slug,
-                    description=desc,
-                    base_price=Decimal(price),
-                    image_url=img(slug),
-                    is_available=True,
-                    is_customizable=customizable,
-                )
+            product = Product(
+                category_id=categories[cat_slug].id,
+                name=name,
+                slug=slug,
+                description=desc,
+                base_price=Decimal(price),
+                image_url=img(slug),
+                is_available=True,
+                is_customizable=customizable,
             )
+            db.add(product)
+            products[slug] = product
 
+        toppings: dict[str, Topping] = {}
         for name, kind, price in TOPPINGS:
             # Toppings are rendered as graphics in the pizza builder, not photos,
             # so no image URL is stored.
-            db.add(Topping(name=name, kind=kind, price=Decimal(price), image_url=""))
+            topping = Topping(name=name, kind=kind, price=Decimal(price), image_url="")
+            db.add(topping)
+            toppings[name] = topping
 
-        await db.flush()  # assign product IDs before linking deals
+        # Attach each pizza's predefined toppings while the objects are still
+        # transient — assigning after flush would trigger an async lazy-load.
+        for slug, topping_names in DEFAULT_TOPPINGS.items():
+            products[slug].default_toppings = [toppings[n] for n in topping_names]
 
-        # Look up a couple of products to attach product-specific deals.
-        bbq = (
-            await db.execute(select(Product).where(Product.slug == "bbq-chicken"))
-        ).scalar_one()
-        margherita = (
-            await db.execute(select(Product).where(Product.slug == "margherita"))
-        ).scalar_one()
+        await db.flush()  # assign IDs and create association rows
+
+        bbq = products["bbq-chicken"]
+        margherita = products["margherita"]
 
         deals = [
             # Active now, featured, whole-menu style deal.

@@ -1,7 +1,7 @@
 // Thin, typed wrapper around the backend REST API.
 // Uses relative /api URLs, proxied to the backend by Vite in dev.
 
-import type { Category, Deal, Product, Topping } from './types'
+import type { Category, Deal, Product, ProductDetail, Topping } from './types'
 
 const BASE = '/api'
 
@@ -37,7 +37,7 @@ export const api = {
         available_only: q.available_only,
       })}`,
     ),
-  product: (slug: string) => getJSON<Product>(`/menu/products/${slug}`),
+  product: (slug: string) => getJSON<ProductDetail>(`/menu/products/${slug}`),
   toppings: () => getJSON<Topping[]>('/menu/toppings'),
   deals: (includeInactive = false) =>
     getJSON<Deal[]>(`/deals${includeInactive ? '?include_inactive=true' : ''}`),

@@ -21,6 +21,11 @@ export interface Product {
   category_id: number
 }
 
+export interface ProductDetail extends Product {
+  /** Toppings this pizza ships with — the builder pre-selects these. */
+  default_topping_ids: number[]
+}
+
 export interface Topping {
   id: number
   name: string

@@ -7,7 +7,7 @@ the pizza builder; the base_price is the starting price before toppings.
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Numeric, String, Text
+from sqlalchemy import Column, ForeignKey, Numeric, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -15,6 +15,16 @@ from app.models.mixins import TimestampMixin
 
 if TYPE_CHECKING:
     from app.models.category import Category
+    from app.models.topping import Topping
+
+# The toppings a customizable pizza ships with by default. Selecting the pizza in
+# the builder pre-loads exactly these, which the customer can then add to/remove.
+product_default_toppings = Table(
+    "product_default_toppings",
+    Base.metadata,
+    Column("product_id", ForeignKey("products.id", ondelete="CASCADE"), primary_key=True),
+    Column("topping_id", ForeignKey("toppings.id", ondelete="CASCADE"), primary_key=True),
+)
 
 
 class Product(Base, TimestampMixin):
@@ -33,3 +43,6 @@ class Product(Base, TimestampMixin):
     is_customizable: Mapped[bool] = mapped_column(default=False)
 
     category: Mapped["Category"] = relationship(back_populates="products")
+    default_toppings: Mapped[list["Topping"]] = relationship(
+        secondary=product_default_toppings, lazy="selectin"
+    )
