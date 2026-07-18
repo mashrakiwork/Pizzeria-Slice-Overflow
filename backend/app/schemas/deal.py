@@ -26,3 +26,7 @@ class DealOut(BaseModel):
     # live countdown on the frontend.
     seconds_remaining: int | None
     product: DealProduct | None
+    # What the deal applies to, so the cart can preview the same discount the
+    # server will charge. A deal targets a product (by slug) or a whole category.
+    product_slug: str | None
+    category_id: int | None

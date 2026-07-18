@@ -50,13 +50,13 @@ async def client():
                 Product(
                     category_id=pizzas.id, name="Margherita", slug="margherita",
                     description="Tomato, mozzarella, basil.", base_price=Decimal("9.90"),
-                    is_customizable=True,
+                    is_customizable=True, is_vegan=True, is_gluten_free=True,
                 ),
                 Product(
                     # Pepperoni ships with Mushrooms as a default topping.
                     category_id=pizzas.id, name="Pepperoni", slug="pepperoni",
                     description="Pepperoni and mozzarella.", base_price=Decimal("11.90"),
-                    is_customizable=True, default_toppings=[mushrooms],
+                    is_customizable=True, is_gluten_free=True, default_toppings=[mushrooms],
                 ),
                 Product(
                     category_id=drinks.id, name="Coca-Cola", slug="coca-cola",

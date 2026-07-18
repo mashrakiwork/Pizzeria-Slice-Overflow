@@ -37,6 +37,8 @@ def _serialize(deal: Deal, now: datetime) -> DealOut:
         is_active=deals_service.is_active(deal, now),
         seconds_remaining=deals_service.seconds_remaining(deal, now),
         product=product,
+        product_slug=deal.product.slug if deal.product is not None else None,
+        category_id=deal.category_id,
     )
 
 

@@ -27,6 +27,8 @@ async def list_products(
     ),
     search: str | None = Query(default=None, description="Case-insensitive name search"),
     available_only: bool = Query(default=True),
+    vegan: bool = Query(default=False, description="Only vegan items"),
+    gluten_free: bool = Query(default=False, description="Only gluten-free items"),
 ):
     stmt = select(Product)
 
@@ -36,6 +38,10 @@ async def list_products(
         stmt = stmt.where(Product.name.ilike(f"%{search}%"))
     if available_only:
         stmt = stmt.where(Product.is_available.is_(True))
+    if vegan:
+        stmt = stmt.where(Product.is_vegan.is_(True))
+    if gluten_free:
+        stmt = stmt.where(Product.is_gluten_free.is_(True))
 
     stmt = stmt.order_by(Product.category_id, Product.name)
     result = await db.execute(stmt)

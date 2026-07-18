@@ -25,6 +25,8 @@ class ProductOut(BaseModel):
     image_url: str
     is_available: bool
     is_customizable: bool
+    is_vegan: bool
+    is_gluten_free: bool
     category_id: int
 
 
@@ -42,3 +44,5 @@ class ToppingOut(BaseModel):
     price: float
     image_url: str
     is_available: bool
+    is_vegan: bool
+    is_gluten_free: bool

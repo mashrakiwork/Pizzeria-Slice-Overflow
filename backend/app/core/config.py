@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     stripe_publishable_key: str = ""
     currency: str = "usd"
     delivery_fee: float = 2.50
+    # Surcharge for a gluten-free crust, added per pizza that opts into it.
+    gluten_free_surcharge: float = 2.50
 
 
 @lru_cache

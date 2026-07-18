@@ -15,6 +15,7 @@ from app.core.database import Base
 from app.models.mixins import TimestampMixin
 
 if TYPE_CHECKING:
+    from app.models.category import Category
     from app.models.product import Product
 
 
@@ -30,7 +31,14 @@ class Deal(Base, TimestampMixin):
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     is_featured: Mapped[bool] = mapped_column(default=False)
 
+    # A deal targets EITHER a single product or a whole category (e.g. "25% off
+    # every pizza"). At checkout the best applicable deal is applied per line.
     product_id: Mapped[int | None] = mapped_column(
         ForeignKey("products.id", ondelete="SET NULL"), nullable=True
     )
     product: Mapped["Product | None"] = relationship(lazy="selectin")
+
+    category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="SET NULL"), nullable=True
+    )
+    category: Mapped["Category | None"] = relationship(lazy="selectin")

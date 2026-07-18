@@ -48,6 +48,62 @@ async def test_default_toppings_are_free_extras_are_charged(client):
     assert r.json()["mock"] is True  # no Stripe key configured in tests
 
 
+async def test_active_deal_is_applied_at_checkout(client):
+    headers = await _auth_header(client)
+    # Margherita ($9.90) has an active 20%-off deal in the test fixtures.
+    body = {"items": [{"slug": "margherita", "quantity": 2}], "delivery": DELIVERY}
+    r = await client.post("/api/orders", json=body, headers=headers)
+    assert r.status_code == 201
+    order = r.json()["order"]
+
+    # 9.90 x2 = 19.80 subtotal; 20% off = 3.96 discount; +2.50 delivery = 18.34.
+    assert order["subtotal"] == 19.80
+    assert order["discount"] == 3.96
+    assert order["total"] == 18.34
+    item = order["items"][0]
+    assert item["discount"] == 3.96
+    assert "20% off" in item["deal_label"]
+
+
+async def test_gluten_free_crust_adds_surcharge(client):
+    headers = await _auth_header(client)
+    # Pepperoni ($11.90) is gluten-free-capable and has no active deal.
+    body = {
+        "items": [{"slug": "pepperoni", "quantity": 1, "gluten_free": True}],
+        "delivery": DELIVERY,
+    }
+    r = await client.post("/api/orders", json=body, headers=headers)
+    assert r.status_code == 201
+    order = r.json()["order"]
+
+    # 11.90 + 2.50 GF surcharge = 14.40; no deal; +2.50 delivery = 16.90.
+    assert order["items"][0]["gluten_free"] is True
+    assert order["items"][0]["unit_price"] == 14.40
+    assert order["subtotal"] == 14.40
+    assert order["total"] == 16.90
+
+
+async def test_non_vegan_topping_rejected_on_vegan_pizza(client):
+    headers = await _auth_header(client)
+    onions = await _topping_id(client, "Onions")  # not vegan in the fixtures
+    body = {
+        "items": [{"slug": "margherita", "topping_ids": [onions], "quantity": 1}],
+        "delivery": DELIVERY,
+    }
+    r = await client.post("/api/orders", json=body, headers=headers)
+    assert r.status_code == 422
+
+
+async def test_gluten_free_rejected_on_incapable_item(client):
+    headers = await _auth_header(client)
+    body = {
+        "items": [{"slug": "coca-cola", "quantity": 1, "gluten_free": True}],
+        "delivery": DELIVERY,
+    }
+    r = await client.post("/api/orders", json=body, headers=headers)
+    assert r.status_code == 422
+
+
 async def test_confirm_marks_order_paid(client):
     headers = await _auth_header(client)
     body = {"items": [{"slug": "margherita", "quantity": 1}], "delivery": DELIVERY}

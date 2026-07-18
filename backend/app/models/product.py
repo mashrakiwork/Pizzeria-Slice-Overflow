@@ -41,6 +41,11 @@ class Product(Base, TimestampMixin):
     image_url: Mapped[str] = mapped_column(String(500), default="")
     is_available: Mapped[bool] = mapped_column(default=True)
     is_customizable: Mapped[bool] = mapped_column(default=False)
+    # Dietary labels shown on the menu and used by the vegan / gluten-free filters.
+    # For customizable pizzas, is_gluten_free means "a gluten-free crust is
+    # available" (chosen in the builder), not that the default crust is GF.
+    is_vegan: Mapped[bool] = mapped_column(default=False)
+    is_gluten_free: Mapped[bool] = mapped_column(default=False)
 
     category: Mapped["Category"] = relationship(back_populates="products")
     default_toppings: Mapped[list["Topping"]] = relationship(

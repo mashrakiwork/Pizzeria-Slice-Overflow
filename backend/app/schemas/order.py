@@ -11,6 +11,7 @@ class OrderItemIn(BaseModel):
     slug: str
     topping_ids: list[int] = Field(default_factory=list)
     quantity: int = Field(ge=1, le=50)
+    gluten_free: bool = False
 
 
 class DeliveryIn(BaseModel):
@@ -32,6 +33,9 @@ class OrderItemOut(BaseModel):
     quantity: int
     line_total: float
     toppings: list[dict]
+    gluten_free: bool
+    discount: float
+    deal_label: str | None
 
 
 class OrderOut(BaseModel):
@@ -45,6 +49,7 @@ class OrderOut(BaseModel):
     delivery_phone: str
     delivery_address: str
     subtotal: float
+    discount: float
     delivery_fee: float
     total: float
     created_at: datetime

@@ -27,3 +27,7 @@ class Topping(Base):
     # Transparent PNG layer used to render the topping onto the pizza in the UI.
     image_url: Mapped[str] = mapped_column(String(500), default="")
     is_available: Mapped[bool] = mapped_column(default=True)
+    # Dietary suitability. Drives builder blocking: a vegan pizza can't take a
+    # non-vegan topping, and a gluten-free order can't take a non-GF one.
+    is_vegan: Mapped[bool] = mapped_column(default=False)
+    is_gluten_free: Mapped[bool] = mapped_column(default=True)

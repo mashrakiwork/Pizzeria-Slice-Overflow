@@ -64,8 +64,11 @@ class Order(Base, TimestampMixin):
     delivery_phone: Mapped[str] = mapped_column(String(32))
     delivery_address: Mapped[str] = mapped_column(String(400))
 
-    # Totals (server-computed)
+    # Totals (server-computed). subtotal is the pre-discount sum of line totals;
+    # discount is the total saved from applied deals; total = subtotal - discount
+    # + delivery_fee.
     subtotal: Mapped[Decimal] = mapped_column(Numeric(8, 2))
+    discount: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=Decimal("0.00"))
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     total: Mapped[Decimal] = mapped_column(Numeric(8, 2))
 
@@ -91,5 +94,11 @@ class OrderItem(Base):
     line_total: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     # Snapshot of chosen toppings: [{"name": str, "price": float}, ...]
     toppings: Mapped[list[dict]] = mapped_column(JSON, default=list)
+    # Whether this line was ordered on a gluten-free crust (adds a surcharge,
+    # already baked into unit_price).
+    gluten_free: Mapped[bool] = mapped_column(default=False)
+    # Deal applied to this line, if any (snapshot for the order history).
+    discount: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=Decimal("0.00"))
+    deal_label: Mapped[str | None] = mapped_column(String(120), default=None)
 
     order: Mapped["Order"] = relationship(back_populates="items")
