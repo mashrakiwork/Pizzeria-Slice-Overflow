@@ -38,6 +38,7 @@ class OrderOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    number: str
     status: OrderStatus
     payment_status: PaymentStatus
     delivery_name: str

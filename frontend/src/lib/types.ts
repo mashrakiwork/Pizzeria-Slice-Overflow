@@ -79,6 +79,7 @@ export interface OrderItem {
 
 export interface Order {
   id: number
+  number: string
   status: string
   payment_status: string
   delivery_name: string

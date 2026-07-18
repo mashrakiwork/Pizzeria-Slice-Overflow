@@ -68,7 +68,7 @@ export default function Checkout() {
       // where Stripe Elements would confirm the card before we confirm.)
       const order = await api.confirmOrder(checkout.order.id)
       clear()
-      navigate('/orders', { state: { justPlaced: order.id } })
+      navigate('/orders', { state: { justPlaced: order.number } })
     } catch (e) {
       setError((e as Error).message)
     } finally {

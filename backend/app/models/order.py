@@ -4,6 +4,7 @@ Line items store a *snapshot* (name, unit price, toppings) so an order's history
 stays correct even if the menu or prices change later.
 """
 
+import secrets
 from decimal import Decimal
 from enum import StrEnum
 
@@ -13,6 +14,15 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
 from app.models.mixins import TimestampMixin
+
+# Public order number: unambiguous alphabet (no 0/O/1/I) so it reads cleanly and
+# can't be casually guessed or enumerated the way a sequential id can.
+_ORDER_NUMBER_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def generate_order_number() -> str:
+    """A random, hard-to-guess public identifier for an order (e.g. '7QK4M2PX')."""
+    return "".join(secrets.choice(_ORDER_NUMBER_ALPHABET) for _ in range(8))
 
 
 class OrderStatus(StrEnum):
@@ -34,6 +44,11 @@ class Order(Base, TimestampMixin):
     __tablename__ = "orders"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    # Customer-facing order number. Random (not sequential) so it can't be tracked
+    # or guessed. The integer id stays internal for relations and routing.
+    number: Mapped[str] = mapped_column(
+        String(16), unique=True, index=True, default=generate_order_number
+    )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
 
     status: Mapped[OrderStatus] = mapped_column(

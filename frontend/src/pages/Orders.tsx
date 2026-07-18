@@ -21,7 +21,7 @@ function OrderCard({ order }: { order: Order }) {
     <div className="rounded-2xl border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-lg font-bold">Order #{order.id}</h3>
+          <h3 className="font-display text-lg font-bold">Order #{order.number}</h3>
           <p className="text-sm text-muted">{new Date(order.created_at).toLocaleString()}</p>
         </div>
         <div className="flex gap-2">
@@ -42,10 +42,20 @@ function OrderCard({ order }: { order: Order }) {
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex justify-between border-t border-line pt-3 font-bold">
-        <span>Total</span>
-        <span className="text-orange">{formatPrice(order.total)}</span>
-      </div>
+      <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-muted">Subtotal</dt>
+          <dd>{formatPrice(order.subtotal)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-muted">Delivery</dt>
+          <dd>{formatPrice(order.delivery_fee)}</dd>
+        </div>
+        <div className="mt-1 flex justify-between border-t border-line pt-2 text-base font-bold">
+          <dt>Total</dt>
+          <dd className="text-orange">{formatPrice(order.total)}</dd>
+        </div>
+      </dl>
     </div>
   )
 }
@@ -53,7 +63,7 @@ function OrderCard({ order }: { order: Order }) {
 export default function Orders() {
   const { user, loading: authLoading } = useAuth()
   const location = useLocation()
-  const justPlaced = (location.state as { justPlaced?: number } | null)?.justPlaced
+  const justPlaced = (location.state as { justPlaced?: string } | null)?.justPlaced
   const { data: orders, loading, error } = useFetch(() => api.myOrders(), [])
 
   if (authLoading) return null

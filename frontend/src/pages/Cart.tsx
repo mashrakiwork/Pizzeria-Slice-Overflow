@@ -36,7 +36,7 @@ export default function Cart() {
               <img
                 src={item.imageUrl}
                 alt={item.name}
-                className="h-24 w-24 shrink-0 rounded-xl object-cover"
+                className="aspect-[4/3] h-24 w-32 shrink-0 rounded-xl object-cover"
               />
               <div className="flex flex-1 flex-col">
                 <div className="flex items-start justify-between gap-2">
