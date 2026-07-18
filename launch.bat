@@ -18,4 +18,3 @@ echo Both services are starting up!
 echo Backend: http://127.0.0.1:8000/docs
 echo Frontend: Check the second terminal window for URL.
 echo =========================================
-pause

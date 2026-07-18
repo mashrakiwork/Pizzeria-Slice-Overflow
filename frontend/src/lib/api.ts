@@ -46,6 +46,8 @@ export interface ProductQuery {
   category?: string
   search?: string
   available_only?: boolean
+  vegan?: boolean
+  gluten_free?: boolean
 }
 
 function queryString(params: Record<string, string | boolean | undefined>): string {
@@ -58,7 +60,7 @@ function queryString(params: Record<string, string | boolean | undefined>): stri
 }
 
 export interface CheckoutPayload {
-  items: { slug: string; topping_ids: number[]; quantity: number }[]
+  items: { slug: string; topping_ids: number[]; quantity: number; gluten_free: boolean }[]
   delivery: { name: string; phone: string; address: string }
 }
 
@@ -72,6 +74,8 @@ export const api = {
         category: q.category,
         search: q.search,
         available_only: q.available_only,
+        vegan: q.vegan,
+        gluten_free: q.gluten_free,
       })}`,
     ),
   product: (slug: string) => request<ProductDetail>('GET', `/menu/products/${slug}`),

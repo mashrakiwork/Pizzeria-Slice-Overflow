@@ -109,6 +109,25 @@ function Spinach() {
   )
 }
 
+function Pineapple() {
+  return (
+    <>
+      <circle cx="20" cy="21" r="11" fill="#f2b81e" />
+      <circle cx="20" cy="21" r="10" fill="#facb3e" />
+      <path
+        d="M20 12 L28 21 L20 30 L12 21 Z"
+        fill="none"
+        stroke="#e0a012"
+        strokeWidth="1"
+        opacity="0.6"
+      />
+      <path d="M13 21 H27 M20 13 V29" stroke="#e0a012" strokeWidth="0.8" opacity="0.5" />
+      <path d="M17 9 Q20 4 23 9 Q20 7 17 9 Z" fill="#4f9e3f" />
+      <path d="M15 10 Q20 6 25 10" stroke="#3f8f3a" strokeWidth="1.4" fill="none" />
+    </>
+  )
+}
+
 function Chicken() {
   return (
     <>
@@ -159,8 +178,37 @@ function Sauce() {
   )
 }
 
+// Studio cutouts, keyed off the source photos. `scale` is each cutout's longest
+// edge over the largest topping's (the bacon strip, 348px), so a corn kernel
+// doesn't render as big as a spinach leaf. Sizes are comparable because every
+// sheet was shot at the same framing — eyeball rather than gospel.
+const PHOTOS: Partial<Record<SpriteKey, { src: string; scale: number }>> = {
+  bacon: { src: '/assets/toppings/bacon.png', scale: 1 },
+  chicken: { src: '/assets/toppings/chicken.png', scale: 0.84 },
+  ham: { src: '/assets/toppings/ham.png', scale: 0.81 },
+  pepperoni: { src: '/assets/toppings/pepperoni.png', scale: 0.46 },
+  salami: { src: '/assets/toppings/salami.png', scale: 0.45 },
+  pepper: { src: '/assets/toppings/pepper.png', scale: 0.61 },
+  olive: { src: '/assets/toppings/olive.png', scale: 0.39 },
+  tomato: { src: '/assets/toppings/tomato.png', scale: 0.55 },
+  jalapeno: { src: '/assets/toppings/jalapeno.png', scale: 0.52 },
+  mushroom: { src: '/assets/toppings/mushroom.png', scale: 0.53 },
+  onion: { src: '/assets/toppings/onion.png', scale: 0.5 },
+  spinach: { src: '/assets/toppings/spinach.png', scale: 0.68 },
+  corn: { src: '/assets/toppings/corn.png', scale: 0.31 },
+  mozzarella: { src: '/assets/toppings/mozzarella.png', scale: 0.52 },
+  feta: { src: '/assets/toppings/feta.png', scale: 0.47 },
+  gorgonzola: { src: '/assets/toppings/gorgonzola.png', scale: 0.46 },
+  parmesan: { src: '/assets/toppings/parmesan.png', scale: 0.58 },
+  bbq: { src: '/assets/toppings/bbq.png', scale: 0.74 },
+  garlic: { src: '/assets/toppings/garlic.png', scale: 0.76 },
+}
+
+// Drawn fallbacks. Every key needs one so a missing/blocked image still renders
+// something recognisable rather than a broken-image box.
 const SPRITES: Record<SpriteKey, () => ReactElement> = {
   pepperoni: Pepperoni,
+  salami: Pepperoni,
   ham: Ham,
   bacon: Bacon,
   chicken: Chicken,
@@ -172,11 +220,43 @@ const SPRITES: Record<SpriteKey, () => ReactElement> = {
   jalapeno: Jalapeno,
   corn: Corn,
   spinach: Spinach,
+  pineapple: Pineapple,
+  mozzarella: Cheese,
+  feta: Cheese,
+  gorgonzola: Cheese,
+  parmesan: Cheese,
+  bbq: Sauce,
+  garlic: Sauce,
   cheese: Cheese,
   sauce: Sauce,
 }
 
-export default function ToppingSprite({ sprite, size = 34 }: { sprite: SpriteKey; size?: number }) {
+export default function ToppingSprite({
+  sprite,
+  size = 34,
+  uniform = false,
+}: {
+  sprite: SpriteKey
+  size?: number
+  // Picker lists want every icon the same size; the pizza wants real proportions.
+  uniform?: boolean
+}) {
+  const photo = PHOTOS[sprite]
+  if (photo) {
+    const box = uniform ? size : size * photo.scale
+    return (
+      <img
+        src={photo.src}
+        alt=""
+        width={box}
+        height={box}
+        loading="lazy"
+        className="max-w-none object-contain"
+        style={{ width: box, height: box, filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.45))' }}
+      />
+    )
+  }
+
   const Shape = SPRITES[sprite]
   return (
     <svg

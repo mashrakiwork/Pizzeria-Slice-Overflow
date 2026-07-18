@@ -3,8 +3,14 @@ import Logo from './Logo'
 
 export default function Footer() {
   return (
-    <footer className="mt-20 border-t border-line bg-charcoal text-cream">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4">
+    <footer className="relative mt-20 bg-charcoal text-cream">
+      {/* Soft warm fade at the top instead of a hard divider line. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 -translate-y-full bg-gradient-to-t from-charcoal to-transparent"
+        aria-hidden="true"
+      />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-orange/[0.06] to-transparent" />
+      <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4">
         <div>
           <Logo />
           <p className="mt-3 text-sm text-muted">

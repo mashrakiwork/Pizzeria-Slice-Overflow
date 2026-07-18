@@ -18,6 +18,8 @@ export interface Product {
   image_url: string
   is_available: boolean
   is_customizable: boolean
+  is_vegan: boolean
+  is_gluten_free: boolean
   category_id: number
 }
 
@@ -33,6 +35,8 @@ export interface Topping {
   price: number
   image_url: string
   is_available: boolean
+  is_vegan: boolean
+  is_gluten_free: boolean
 }
 
 export interface DealProduct {
@@ -54,6 +58,8 @@ export interface Deal {
   is_active: boolean
   seconds_remaining: number | null
   product: DealProduct | null
+  product_slug: string | null
+  category_id: number | null
 }
 
 export interface User {
@@ -75,6 +81,9 @@ export interface OrderItem {
   quantity: number
   line_total: number
   toppings: { name: string; price: number }[]
+  gluten_free: boolean
+  discount: number
+  deal_label: string | null
 }
 
 export interface Order {
@@ -86,6 +95,7 @@ export interface Order {
   delivery_phone: string
   delivery_address: string
   subtotal: number
+  discount: number
   delivery_fee: number
   total: number
   created_at: string

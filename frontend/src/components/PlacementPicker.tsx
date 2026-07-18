@@ -1,19 +1,30 @@
 import { PLACEMENTS, type Placement } from '../lib/toppingVisuals'
 
-// A tiny circle glyph that fills the selected region, mirroring the layout ref.
-function RegionIcon({ region, active }: { region: Placement; active: boolean }) {
-  const fill = active ? 'var(--color-charcoal)' : 'var(--color-muted)'
-  const dim = active ? 'var(--color-charcoal)' : 'var(--color-line)'
-  const half = (d: string) => <path d={d} fill={fill} />
+// A tiny circle glyph showing where the topping goes. One fixed convention,
+// independent of selection: DARK = covered by topping, CREAM = left clean. The
+// orange button background (not the glyph) is what signals the active choice, so
+// the meaning never inverts. A thin ring keeps the shape readable on the dark
+// card, where an all-dark "whole" glyph would otherwise disappear.
+function RegionIcon({ region }: { region: Placement }) {
+  const TOPPING = 'var(--color-charcoal)' // dark = has topping
+  const CLEAN = 'var(--color-cream)' // bright = clean
+  const wedge = (d: string) => <path d={d} fill={TOPPING} />
   return (
     <svg viewBox="0 0 20 20" width="16" height="16">
-      <circle cx="10" cy="10" r="9" fill={region === 'whole' ? fill : dim} />
-      {region === 'left' && half('M10 1 A9 9 0 0 0 10 19 Z')}
-      {region === 'right' && half('M10 1 A9 9 0 0 1 10 19 Z')}
-      {region === 'tl' && half('M10 10 L10 1 A9 9 0 0 0 1 10 Z')}
-      {region === 'tr' && half('M10 10 L10 1 A9 9 0 0 1 19 10 Z')}
-      {region === 'bl' && half('M10 10 L1 10 A9 9 0 0 0 10 19 Z')}
-      {region === 'br' && half('M10 10 L19 10 A9 9 0 0 1 10 19 Z')}
+      <circle
+        cx="10"
+        cy="10"
+        r="9"
+        fill={region === 'whole' ? TOPPING : CLEAN}
+        stroke="var(--color-line)"
+        strokeWidth="1"
+      />
+      {region === 'left' && wedge('M10 1 A9 9 0 0 0 10 19 Z')}
+      {region === 'right' && wedge('M10 1 A9 9 0 0 1 10 19 Z')}
+      {region === 'tl' && wedge('M10 10 L10 1 A9 9 0 0 0 1 10 Z')}
+      {region === 'tr' && wedge('M10 10 L10 1 A9 9 0 0 1 19 10 Z')}
+      {region === 'bl' && wedge('M10 10 L1 10 A9 9 0 0 0 10 19 Z')}
+      {region === 'br' && wedge('M10 10 L19 10 A9 9 0 0 1 10 19 Z')}
     </svg>
   )
 }
@@ -39,7 +50,7 @@ export default function PlacementPicker({
               active ? 'border-orange bg-orange' : 'border-line bg-raise hover:border-muted'
             }`}
           >
-            <RegionIcon region={p.key} active={active} />
+            <RegionIcon region={p.key} />
           </button>
         )
       })}

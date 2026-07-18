@@ -36,34 +36,99 @@ function inRegion(region: Placement, top: number, left: number): boolean {
   }
 }
 
-// How many pieces of a topping to render for each region size.
+// How many pieces of a topping to render for each region size. Counts are high
+// enough that a half/quarter visibly fills its side rather than reading as a
+// few pieces near the middle.
 export function pieceCount(region: Placement): number {
-  if (region === 'whole') return 9
-  if (region === 'left' || region === 'right') return 6
-  return 4
+  if (region === 'whole') return 12
+  if (region === 'left' || region === 'right') return 8
+  return 5
 }
 
-// Golden-angle scatter across the cheese disk, filtered to the chosen region and
-// seeded by topping id so a topping's pieces are stable.
-export function scatterInRegion(seed: number, region: Placement, count: number): Pos[] {
-  const R = 33
-  const golden = 2.399963
-  const out: Pos[] = []
-  let k = 0
-  while (out.length < count && k < count * 12) {
-    const idx = k + (seed % 7)
-    const r = R * Math.sqrt((idx + 0.5) / (count * 2.6))
-    const theta = idx * golden + seed * 0.9
-    const top = 50 + r * Math.sin(theta)
-    const left = 50 + r * Math.cos(theta)
-    if (inRegion(region, top, left)) out.push({ top, left })
-    k++
+// Radius (in % of the canvas) of the cheese disk. Pieces are centred within
+// this, leaving the crust ring clear even after a sprite's own half-width.
+const CHEESE_R = 31
+const GOLDEN = Math.PI * (3 - Math.sqrt(5))
+
+// A sunflower of points filling the cheese disk, ordered centre -> rim.
+function diskPoints(n: number): Pos[] {
+  const pts: Pos[] = []
+  for (let i = 0; i < n; i++) {
+    const r = CHEESE_R * Math.sqrt((i + 0.5) / n)
+    const a = i * GOLDEN
+    pts.push({ top: 50 + r * Math.sin(a), left: 50 + r * Math.cos(a) })
   }
-  return out
+  return pts
+}
+
+export interface ToppingLayout {
+  id: number
+  name: string
+  positions: Pos[]
+}
+
+// Lay out every selected topping at once. All toppings draw from ONE shared pool
+// of disk points, each point claimed at most once, so pieces from different
+// toppings never stack.
+//
+// Within a topping's region we pick pieces by FARTHEST-POINT SAMPLING: seed at
+// the region's outer edge, then repeatedly add whichever candidate is farthest
+// from everything picked so far. That drives pieces to the top, middle, bottom
+// and edges of the region evenly, instead of clumping in one arc the way plain
+// radius/index sampling does.
+export function layoutToppings(
+  toppings: { id: number; name: string; placement: Placement }[],
+): ToppingLayout[] {
+  const pool = diskPoints(120)
+  const used = new Array(pool.length).fill(false)
+  const dist2 = (a: number, b: number) =>
+    (pool[a].top - pool[b].top) ** 2 + (pool[a].left - pool[b].left) ** 2
+
+  return toppings.map((t) => {
+    const count = pieceCount(t.placement)
+    const avail: number[] = []
+    for (let i = 0; i < pool.length; i++) {
+      if (!used[i] && inRegion(t.placement, pool[i].top, pool[i].left)) avail.push(i)
+    }
+
+    const picks: number[] = []
+    if (avail.length <= count) {
+      picks.push(...avail)
+    } else {
+      // Seed at the point farthest from centre so we anchor the region's rim.
+      let seed = avail[0]
+      let seedR = -1
+      for (const i of avail) {
+        const r = (pool[i].top - 50) ** 2 + (pool[i].left - 50) ** 2
+        if (r > seedR) [seedR, seed] = [r, i]
+      }
+      picks.push(seed)
+      while (picks.length < count) {
+        let cand = -1
+        let candScore = -1
+        for (const i of avail) {
+          if (picks.includes(i)) continue
+          let nearest = Infinity
+          for (const p of picks) nearest = Math.min(nearest, dist2(i, p))
+          if (nearest > candScore) [candScore, cand] = [nearest, i]
+        }
+        if (cand < 0) break
+        picks.push(cand)
+      }
+    }
+
+    const positions: Pos[] = []
+    for (const i of picks) {
+      used[i] = true
+      positions.push(pool[i])
+    }
+    return { id: t.id, name: t.name, positions }
+  })
 }
 
 export type SpriteKey =
   | 'pepperoni'
+  | 'salami'
   | 'ham'
   | 'bacon'
   | 'chicken'
@@ -75,13 +140,20 @@ export type SpriteKey =
   | 'jalapeno'
   | 'corn'
   | 'spinach'
+  | 'pineapple'
+  | 'mozzarella'
+  | 'feta'
+  | 'gorgonzola'
+  | 'parmesan'
+  | 'bbq'
+  | 'garlic'
   | 'cheese'
   | 'sauce'
 
 export function spriteFor(name: string): SpriteKey {
   const map: Record<string, SpriteKey> = {
     Pepperoni: 'pepperoni',
-    Salami: 'pepperoni',
+    Salami: 'salami',
     Ham: 'ham',
     Bacon: 'bacon',
     'Grilled Chicken': 'chicken',
@@ -93,12 +165,21 @@ export function spriteFor(name: string): SpriteKey {
     Jalapeños: 'jalapeno',
     'Sweet Corn': 'corn',
     Spinach: 'spinach',
-    'Extra Mozzarella': 'cheese',
-    Parmesan: 'cheese',
-    Feta: 'cheese',
-    Gorgonzola: 'cheese',
-    'BBQ Sauce': 'sauce',
-    'Garlic Sauce': 'sauce',
+    Pineapple: 'pineapple',
+    'Fresh Basil': 'spinach',
+    'Roasted Garlic': 'garlic',
+    'Extra Mozzarella': 'mozzarella',
+    'Vegan Mozzarella': 'mozzarella',
+    Parmesan: 'parmesan',
+    Feta: 'feta',
+    Gorgonzola: 'gorgonzola',
+    'Italian Sausage': 'salami',
+    Meatballs: 'pepperoni',
+    'BBQ Sauce': 'bbq',
+    Marinara: 'sauce',
+    'Garlic Sauce': 'garlic',
+    Pesto: 'spinach',
+    'Hot Honey': 'sauce',
   }
-  return map[name] ?? 'pepperoni'
+  return map[name] ?? 'cheese'
 }

@@ -20,8 +20,8 @@ from app.models.deal import Deal
 from app.models.product import Product, product_default_toppings
 from app.models.topping import Topping, ToppingKind
 
-# Slug -> Unsplash photo ID (verified against the actual dish). New items reuse a
-# verified photo from a close cousin so nothing renders a mismatched image.
+# Slug -> Unsplash photo ID (free for commercial use, no attribution required).
+# Every item has its OWN photo — no image is shared between two items.
 _PHOTOS = {
     # Pizzas
     "margherita": "1574071318508-1cdbab80d002",
@@ -30,41 +30,41 @@ _PHOTOS = {
     "veggie-supreme": "1590947132387-155cc02f3212",
     "bbq-chicken": "1565299624946-b28f40a0ae38",
     "hawaiian": "1594007654729-407eedc4be65",
-    "meat-lovers": "1628840042765-356cda07504e",  # reuse pepperoni
-    "spicy-diavola": "1628840042765-356cda07504e",  # reuse pepperoni
-    "truffle-mushroom": "1590947132387-155cc02f3212",  # reuse veggie
-    "vegan-garden": "1590947132387-155cc02f3212",  # reuse veggie
-    "vegan-bbq": "1565299624946-b28f40a0ae38",  # reuse bbq
-    "marinara": "1574071318508-1cdbab80d002",  # reuse margherita
+    "meat-lovers": "1705286324371-d6a6d9519dc2",
+    "spicy-diavola": "1534308983496-4fabb1a015ee",
+    "truffle-mushroom": "1692737580563-7ba2d896f0f6",
+    "vegan-garden": "1625401514458-6c8a5e7d55da",
+    "vegan-bbq": "1620894599483-aefd71cb525f",
+    "marinara": "1598023696416-0193a0bcd302",
     # Drinks
     "coca-cola": "1554866585-cd94860890b7",
     "sprite": "1625772299848-391b6a87d7b3",
     "fresh-lemonade": "1621263764928-df1444c5e859",
     "sparkling-water": "1546171753-97d7676e4602",
     "orange-juice": "1613478223719-2ab802602423",
-    "iced-tea": "1621263764928-df1444c5e859",  # reuse lemonade
-    "root-beer": "1554866585-cd94860890b7",  # reuse cola
-    "san-pellegrino": "1546171753-97d7676e4602",  # reuse sparkling water
+    "iced-tea": "1556679343-c7306c1976bc",
+    "root-beer": "1758578484475-fdcdff152ba3",
+    "san-pellegrino": "1523362628745-0c100150b504",
     # Desserts
     "tiramisu": "1571877227200-a0d98ea607e9",
     "chocolate-lava-cake": "1624353365286-3f8d62daad51",
     "cheesecake": "1533134242443-d4fd215305ad",
-    "cannoli": "1571877227200-a0d98ea607e9",  # reuse tiramisu
-    "lemon-sorbet": "1621263764928-df1444c5e859",  # reuse lemonade (lemon)
+    "cannoli": "1746457454153-d6c60c7b04f9",
+    "raspberry-sorbet": "1783803522392-cc9503471c7d",
     # Sides
     "garlic-bread": "1531749668029-2db88e4276c7",
     "mozzarella-sticks": "1548340748-6d2b7d7da280",
     "caesar-salad": "1550304943-4f24f54ddde9",
     "chicken-wings": "1608039755401-742074f0548d",
-    "bruschetta": "1531749668029-2db88e4276c7",  # reuse garlic bread
-    "garden-salad": "1550304943-4f24f54ddde9",  # reuse caesar salad
-    # Deal banners
+    "bruschetta": "1594978583693-8dfdfc93f052",
+    "garden-salad": "1572449043416-55f4685c9bb7",
+    # Deal banners (each distinct from the product photos above)
     "deal-tuesday": "1604382354936-07c5d9983bd3",
-    "deal-bbq": "1565299624946-b28f40a0ae38",
-    "deal-meat": "1628840042765-356cda07504e",
-    "deal-vegan": "1590947132387-155cc02f3212",
-    "deal-weekend": "1574071318508-1cdbab80d002",
-    "deal-launch": "1513104890138-7c749659a591",
+    "deal-bbq": "1734769484424-36b99dd84818",
+    "deal-meat": "1758982126977-168e00f33230",
+    "deal-vegan": "1609159085964-e47ec0804449",
+    "deal-weekend": "1607929298871-fbdcf7e84852",
+    "deal-launch": "1613564834361-9436948817d1",
 }
 
 # A safe, appetizing fallback (the hero pizza) if a slug is ever missing.
@@ -137,7 +137,7 @@ PRODUCTS = [
      "Creamy classic with berry coulis.", "7.50", False, False, False),
     ("desserts", "Sicilian Cannoli", "cannoli",
      "Crisp shells piped with sweet ricotta and chocolate chips.", "7.00", False, False, False),
-    ("desserts", "Lemon Sorbet", "lemon-sorbet",
+    ("desserts", "Raspberry Sorbet", "raspberry-sorbet",
      "Bright, dairy-free and refreshing.", "6.00", False, True, True),
 
     ("sides", "Garlic Bread", "garlic-bread",

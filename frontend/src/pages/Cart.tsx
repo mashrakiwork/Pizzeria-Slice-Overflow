@@ -5,7 +5,7 @@ import { formatPrice } from '../lib/format'
 const DELIVERY_FEE = 2.5
 
 export default function Cart() {
-  const { items, subtotal, setQuantity, removeItem } = useCart()
+  const { items, subtotal, discount, setQuantity, removeItem, dealFor } = useCart()
 
   if (items.length === 0) {
     return (
@@ -20,7 +20,7 @@ export default function Cart() {
     )
   }
 
-  const total = subtotal + DELIVERY_FEE
+  const total = subtotal - discount + DELIVERY_FEE
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-12">
@@ -49,13 +49,20 @@ export default function Cart() {
                     Remove
                   </button>
                 </div>
-                {item.toppings.length > 0 ? (
-                  <p className="mt-1 text-sm text-muted">
-                    {item.toppings.map((t) => t.name).join(', ')}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-sm text-muted">Classic — no extra toppings</p>
-                )}
+                <p className="mt-1 text-sm text-muted">
+                  {item.toppings.length > 0
+                    ? item.toppings.map((t) => t.name).join(', ')
+                    : 'Classic — no extra toppings'}
+                  {item.glutenFree && ' · Gluten-free crust'}
+                </p>
+                {(() => {
+                  const deal = dealFor(item)
+                  return deal ? (
+                    <p className="mt-1 text-xs font-semibold text-basil">
+                      {deal.percent}% off · {deal.label} (−{formatPrice(deal.amount)})
+                    </p>
+                  ) : null
+                })()}
 
                 <div className="mt-auto flex items-center justify-between pt-3">
                   <div className="flex items-center gap-3 rounded-full border border-line px-3 py-1">
@@ -77,9 +84,18 @@ export default function Cart() {
                       +
                     </button>
                   </div>
-                  <span className="font-bold text-orange">
-                    {formatPrice(unitPrice(item) * item.quantity)}
-                  </span>
+                  {(() => {
+                    const line = unitPrice(item) * item.quantity
+                    const deal = dealFor(item)
+                    return deal ? (
+                      <span className="flex flex-col items-end leading-tight">
+                        <span className="text-xs text-muted line-through">{formatPrice(line)}</span>
+                        <span className="font-bold text-orange">{formatPrice(line - deal.amount)}</span>
+                      </span>
+                    ) : (
+                      <span className="font-bold text-orange">{formatPrice(line)}</span>
+                    )
+                  })()}
                 </div>
               </div>
             </li>
@@ -93,6 +109,12 @@ export default function Cart() {
               <dt className="text-muted">Subtotal</dt>
               <dd>{formatPrice(subtotal)}</dd>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-basil">
+                <dt>Deal savings</dt>
+                <dd>−{formatPrice(discount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-muted">Delivery</dt>
               <dd>{formatPrice(DELIVERY_FEE)}</dd>

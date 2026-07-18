@@ -59,7 +59,7 @@ function AccountMenu() {
 export default function Navbar() {
   const { count } = useCart()
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-night/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 bg-night/80 shadow-[0_10px_30px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
         <Link to="/" aria-label="SliceOverflow home">
           <Logo />

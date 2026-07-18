@@ -29,16 +29,20 @@ function OrderCard({ order }: { order: Order }) {
           <StatusBadge label={paid ? 'paid' : order.payment_status} tone={paid ? 'green' : 'amber'} />
         </div>
       </div>
-      <ul className="mt-4 space-y-1 text-sm">
+      <ul className="mt-4 space-y-1.5 text-sm">
         {order.items.map((it, i) => (
           <li key={i} className="flex justify-between gap-3">
             <span className="text-muted">
               {it.quantity}× {it.name}
+              {it.gluten_free && <span className="text-xs"> · GF crust</span>}
               {it.toppings.length > 0 && (
                 <span className="text-xs"> ({it.toppings.map((t) => t.name).join(', ')})</span>
               )}
+              {it.deal_label && (
+                <span className="block text-xs text-basil">{it.deal_label}</span>
+              )}
             </span>
-            <span>{formatPrice(it.line_total)}</span>
+            <span>{formatPrice(it.line_total - it.discount)}</span>
           </li>
         ))}
       </ul>
@@ -47,6 +51,12 @@ function OrderCard({ order }: { order: Order }) {
           <dt className="text-muted">Subtotal</dt>
           <dd>{formatPrice(order.subtotal)}</dd>
         </div>
+        {order.discount > 0 && (
+          <div className="flex justify-between text-basil">
+            <dt>Deal savings</dt>
+            <dd>−{formatPrice(order.discount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-muted">Delivery</dt>
           <dd>{formatPrice(order.delivery_fee)}</dd>

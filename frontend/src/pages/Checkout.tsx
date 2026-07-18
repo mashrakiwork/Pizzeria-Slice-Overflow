@@ -12,7 +12,7 @@ const DELIVERY_FEE = 2.5
 
 export default function Checkout() {
   const { user, loading } = useAuth()
-  const { items, subtotal, clear } = useCart()
+  const { items, subtotal, discount, clear, dealFor } = useCart()
   const navigate = useNavigate()
 
   const [name, setName] = useState(user?.full_name ?? '')
@@ -49,7 +49,7 @@ export default function Checkout() {
     )
   }
 
-  const total = subtotal + DELIVERY_FEE
+  const total = subtotal - discount + DELIVERY_FEE
 
   async function placeOrder() {
     setPlacing(true)
@@ -60,6 +60,7 @@ export default function Checkout() {
           slug: it.slug,
           topping_ids: it.toppings.map((t) => t.id),
           quantity: it.quantity,
+          gluten_free: it.glutenFree ?? false,
         })),
         delivery: { name, phone, address },
       }
@@ -120,20 +121,36 @@ export default function Checkout() {
         <aside className="h-fit rounded-2xl border border-line bg-surface p-6 lg:sticky lg:top-24">
           <h2 className="font-display text-xl font-bold">Order summary</h2>
           <ul className="mt-4 space-y-2 text-sm">
-            {items.map((it) => (
-              <li key={it.id} className="flex justify-between gap-3">
-                <span className="text-muted">
-                  {it.quantity}× {it.name}
-                </span>
-                <span>{formatPrice(unitPrice(it) * it.quantity)}</span>
-              </li>
-            ))}
+            {items.map((it) => {
+              const line = unitPrice(it) * it.quantity
+              const deal = dealFor(it)
+              return (
+                <li key={it.id} className="flex justify-between gap-3">
+                  <span className="text-muted">
+                    {it.quantity}× {it.name}
+                    {it.glutenFree && <span className="text-xs"> · GF crust</span>}
+                    {deal && (
+                      <span className="block text-xs text-basil">
+                        {deal.percent}% off · {deal.label}
+                      </span>
+                    )}
+                  </span>
+                  <span>{formatPrice(line - (deal?.amount ?? 0))}</span>
+                </li>
+              )
+            })}
           </ul>
           <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted">Subtotal</dt>
               <dd>{formatPrice(subtotal)}</dd>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-basil">
+                <dt>Deal savings</dt>
+                <dd>−{formatPrice(discount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between">
               <dt className="text-muted">Delivery</dt>
               <dd>{formatPrice(DELIVERY_FEE)}</dd>
