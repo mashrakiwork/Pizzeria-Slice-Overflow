@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useCart } from '../lib/cart'
 import Logo from './Logo'
@@ -56,8 +56,35 @@ function AccountMenu() {
   )
 }
 
+function MenuIcon({ open }: { open: boolean }) {
+  // A 3-line hamburger that morphs into an X when the menu is open.
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+      strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      {open ? (
+        <>
+          <path d="M6 6l12 12" />
+          <path d="M18 6L6 18" />
+        </>
+      ) : (
+        <>
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h16" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 export default function Navbar() {
   const { count } = useCart()
+  const [open, setOpen] = useState(false)
+  const location = useLocation()
+
+  // Close the mobile menu on navigation so it never lingers over the new page.
+  useEffect(() => setOpen(false), [location.pathname])
+
   return (
     <header className="sticky top-0 z-40 bg-night/80 shadow-[0_10px_30px_-24px_rgba(0,0,0,0.9)] backdrop-blur-md">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
@@ -95,8 +122,41 @@ export default function Navbar() {
               </span>
             )}
           </Link>
+
+          {/* Hamburger — only on mobile, where the inline links are hidden. */}
+          <button
+            type="button"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className="grid h-10 w-10 place-items-center rounded-full border border-line text-cream transition-colors hover:bg-surface md:hidden"
+          >
+            <MenuIcon open={open} />
+          </button>
         </div>
       </nav>
+
+      {/* Mobile navigation drawer. Hidden on md+ where the inline links show. */}
+      {open && (
+        <div className="border-t border-line/50 bg-night/95 backdrop-blur-md md:hidden">
+          <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-3">
+            {links.map((l) => (
+              <NavLink
+                key={l.to}
+                to={l.to}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) =>
+                  `rounded-xl px-4 py-3 text-base font-medium transition-colors ${
+                    isActive ? 'bg-orange/15 text-orange' : 'text-cream hover:bg-surface'
+                  }`
+                }
+              >
+                {l.label}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      )}
     </header>
   )
 }

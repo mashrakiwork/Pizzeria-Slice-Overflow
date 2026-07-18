@@ -8,7 +8,7 @@ export default function DealCard({ deal }: { deal: Deal }) {
 
   return (
     <div className="group hover-lift relative flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-warm ring-1 ring-line hover:ring-orange/40">
-      <div className="relative aspect-[16/9] overflow-hidden bg-raise">
+      <div className="relative aspect-[4/3] overflow-hidden bg-raise sm:aspect-[16/9]">
         <img
           src={deal.image_url}
           alt={deal.title}
@@ -20,13 +20,13 @@ export default function DealCard({ deal }: { deal: Deal }) {
           −{deal.discount_percent}%
         </span>
       </div>
-      <div className="flex flex-1 flex-col p-4">
-        <h3 className="font-display text-lg font-bold text-cream">{deal.title}</h3>
-        <p className="mt-1 flex-1 text-sm text-muted">{deal.description}</p>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <h3 className="font-display text-base font-bold text-cream sm:text-lg">{deal.title}</h3>
+        <p className="mt-1 flex-1 text-sm text-muted line-clamp-2 sm:line-clamp-none">{deal.description}</p>
 
         {deal.product && (
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-lg font-bold text-orange">
+            <span className="text-base font-bold text-orange sm:text-lg">
               {formatPrice(deal.product.discounted_price)}
             </span>
             <span className="text-sm text-muted line-through">
@@ -35,7 +35,7 @@ export default function DealCard({ deal }: { deal: Deal }) {
           </div>
         )}
 
-        <div className="mt-4 flex items-center justify-between">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           {remaining !== null && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-raise px-3 py-1 text-xs font-semibold text-cream ring-1 ring-line">
               ⏳ {formatCountdown(remaining)}

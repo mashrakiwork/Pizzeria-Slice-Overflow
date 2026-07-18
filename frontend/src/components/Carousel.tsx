@@ -37,8 +37,10 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
   const scrollable = canPrev || canNext
   // Arrows live in the reserved side gutters (the track is inset via mx-*), so
   // they sit beside the cards rather than on top of them.
+  // Arrows are hidden on mobile (swipe instead), so the two cards can use the
+  // full width with no side gutters and no peek of the next card.
   const arrow =
-    'group absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-surface/80 text-muted shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:border-orange hover:bg-surface hover:text-orange active:scale-95 disabled:pointer-events-none disabled:opacity-0'
+    'group absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-surface/80 text-muted shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:border-orange hover:bg-surface hover:text-orange active:scale-95 disabled:pointer-events-none disabled:opacity-0 sm:grid sm:h-11 sm:w-11'
 
   return (
     <div className="relative">
@@ -56,12 +58,12 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
 
       <div
         ref={trackRef}
-        className="mx-14 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2 sm:mx-16 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:mx-16 sm:gap-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children.map((child, i) => (
           <div
             key={i}
-            className="w-full shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]"
+            className="w-[calc((100%-1rem)/2)] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]"
           >
             {child}
           </div>

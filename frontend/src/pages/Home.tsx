@@ -97,7 +97,7 @@ function FeaturedDeals() {
 
   return (
     <section className="band band-warm">
-      <div className="mx-auto max-w-6xl px-4 py-24">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
         <Reveal>
           <SectionHeading
             eyebrow="Limited time"
@@ -124,7 +124,7 @@ function SignaturePizzas() {
 
   return (
     <section className="band band-deep">
-      <div className="mx-auto max-w-6xl px-4 py-24">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
         <Reveal>
           <SectionHeading eyebrow="Fan favorites" title="Our signature pizzas" />
         </Reveal>
@@ -155,7 +155,7 @@ function HowItWorks() {
     { icon: '🛵', title: 'Devour it', text: 'We fire it fresh and deliver it hot to your door.' },
   ]
   return (
-    <section className="mx-auto max-w-6xl px-4 py-24">
+    <section className="mx-auto max-w-6xl px-4 py-16 sm:py-24">
       <Reveal>
         <SectionHeading title="How it works" />
       </Reveal>
@@ -199,7 +199,7 @@ function CraftBand() {
       <div className="absolute inset-0 bg-night/65" />
       <div className="absolute inset-0 bg-gradient-to-b from-night via-night/30 to-night" />
 
-      <div className="relative mx-auto max-w-4xl px-4 py-28 text-center">
+      <div className="relative mx-auto max-w-4xl px-4 py-20 text-center sm:py-28">
         <Reveal>
           <p className="text-sm font-semibold uppercase tracking-wider text-orange">
             By hand, every time
