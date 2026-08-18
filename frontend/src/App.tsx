@@ -12,6 +12,7 @@ import Login from './pages/Login'
 import Menu from './pages/Menu'
 import NotFound from './pages/NotFound'
 import Orders from './pages/Orders'
+import OrderTracking from './pages/OrderTracking'
 import Support from './pages/Support'
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/login" element={<Login />} />
               <Route path="/orders" element={<Orders />} />
+              <Route path="/orders/:number" element={<OrderTracking />} />
               <Route path="/about" element={<About />} />
               <Route path="/support" element={<Support />} />
               <Route path="*" element={<NotFound />} />

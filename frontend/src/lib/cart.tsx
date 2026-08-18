@@ -42,13 +42,47 @@ export interface AppliedDeal {
   amount: number
 }
 
-/** The best active deal for a cart line (mirrors the server's per-line rule). */
-function bestDealFor(item: CartItem, deals: Deal[]): AppliedDeal | null {
-  const applicable = deals.filter(
-    (d) =>
-      d.product_slug === item.slug ||
-      (d.category_id != null && d.category_id === item.categoryId),
-  )
+/** A deal the basket qualifies for on everything except its size. */
+export interface LockedDeal {
+  percent: number
+  label: string
+  /** Extra spend needed to unlock it, when the gate is a minimum basket. */
+  shortfall: number | null
+  /** Extra matching items needed, when the gate is a quantity bundle. */
+  itemsShort: number | null
+}
+
+const matches = (deal: Deal, item: CartItem) =>
+  deal.product_slug === item.slug ||
+  (deal.category_id !== null && deal.category_id === item.categoryId)
+
+/** How many items in the basket a given offer applies to.
+ *
+ *  Counted per deal, not per basket: "any two pizzas" must not be unlocked by
+ *  one pizza and two colas. */
+function matchedQuantity(deal: Deal, items: CartItem[]): number {
+  return items.reduce((n, item) => (matches(deal, item) ? n + item.quantity : n), 0)
+}
+
+/** Whether the basket satisfies every condition on an offer. */
+function unlocked(deal: Deal, items: CartItem[], subtotal: number): boolean {
+  if (deal.min_subtotal !== null && subtotal < deal.min_subtotal) return false
+  if (deal.min_quantity !== null && matchedQuantity(deal, items) < deal.min_quantity) return false
+  return true
+}
+
+/** The best active deal for a cart line (mirrors the server's per-line rule).
+ *
+ *  The whole basket is needed, not just this line, because a condition can be
+ *  about the order as a whole: a minimum spend, or a minimum number of matching
+ *  items. Same two-pass rule the server applies in services/orders.py. */
+function bestDealFor(
+  item: CartItem,
+  deals: Deal[],
+  items: CartItem[],
+  subtotal: number,
+): AppliedDeal | null {
+  const applicable = deals.filter((d) => matches(d, item) && unlocked(d, items, subtotal))
   if (applicable.length === 0) return null
   const best = applicable.reduce((a, b) => (b.discount_percent > a.discount_percent ? b : a))
   const lineTotal = unitPrice(item) * item.quantity
@@ -56,6 +90,44 @@ function bestDealFor(item: CartItem, deals: Deal[]): AppliedDeal | null {
     percent: best.discount_percent,
     label: best.title,
     amount: round2((lineTotal * best.discount_percent) / 100),
+  }
+}
+
+/** The nearest deal the basket has not yet unlocked, so the cart can say how
+ *  much more it would take, a min-spend offer is worth nothing to a customer
+ *  who never finds out it exists. */
+function nextUnlockFor(items: CartItem[], deals: Deal[], subtotal: number): LockedDeal | null {
+  if (items.length === 0) return null
+  const locked = deals.filter(
+    (d) => !unlocked(d, items, subtotal) && items.some((item) => matches(d, item)),
+  )
+  if (locked.length === 0) return null
+
+  // Whichever is closest to reach. A spend gap is measured in money and a
+  // quantity gap in items, so both are ranked by what it would cost to close
+  // them, taking the cheapest matching line as the price of one more.
+  const costToUnlock = (d: Deal): number => {
+    if (d.min_subtotal !== null && subtotal < d.min_subtotal) return d.min_subtotal - subtotal
+    const short = (d.min_quantity ?? 0) - matchedQuantity(d, items)
+    const prices = items.filter((i) => matches(d, i)).map((i) => unitPrice(i))
+    return short * Math.min(...prices)
+  }
+  const best = locked.reduce((a, b) => {
+    const ca = costToUnlock(a)
+    const cb = costToUnlock(b)
+    if (ca !== cb) return cb < ca ? b : a
+    return b.discount_percent > a.discount_percent ? b : a
+  })
+
+  const itemsShort = (best.min_quantity ?? 0) - matchedQuantity(best, items)
+  return {
+    percent: best.discount_percent,
+    label: best.title,
+    shortfall:
+      best.min_subtotal !== null && subtotal < best.min_subtotal
+        ? round2(best.min_subtotal - subtotal)
+        : null,
+    itemsShort: itemsShort > 0 ? itemsShort : null,
   }
 }
 
@@ -68,8 +140,10 @@ interface CartContextValue {
   setQuantity: (id: string, quantity: number) => void
   removeItem: (id: string) => void
   clear: () => void
-  /** The deal applied to a line, if any — for showing savings in the UI. */
+  /** The deal applied to a line, if any, for showing savings in the UI. */
   dealFor: (item: CartItem) => AppliedDeal | null
+  /** The closest deal this basket has not unlocked yet, if any. */
+  nextUnlock: LockedDeal | null
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -93,7 +167,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items])
 
   // Active deals drive the discount preview so the cart shows the same total the
-  // server will charge. Failures are non-fatal — the cart just shows no discount.
+  // server will charge. Failures are non-fatal, the cart just shows no discount.
   useEffect(() => {
     api
       .deals()
@@ -115,11 +189,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const removeItem: CartContextValue['removeItem'] = (id) =>
       setItems((prev) => prev.filter((it) => it.id !== id))
 
-    const dealFor: CartContextValue['dealFor'] = (item) => bestDealFor(item, deals)
-
     const count = items.reduce((n, it) => n + it.quantity, 0)
     const subtotal = items.reduce((s, it) => s + unitPrice(it) * it.quantity, 0)
-    const discount = items.reduce((s, it) => s + (bestDealFor(it, deals)?.amount ?? 0), 0)
+    const discount = items.reduce(
+      (s, it) => s + (bestDealFor(it, deals, items, subtotal)?.amount ?? 0),
+      0,
+    )
 
     return {
       items,
@@ -130,7 +205,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQuantity,
       removeItem,
       clear: () => setItems([]),
-      dealFor,
+      dealFor: (item) => bestDealFor(item, deals, items, subtotal),
+      nextUnlock: nextUnlockFor(items, deals, subtotal),
     }
   }, [items, deals])
 

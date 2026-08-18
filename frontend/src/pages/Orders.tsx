@@ -1,72 +1,93 @@
 import { Link, useLocation } from 'react-router-dom'
+import Chip from '../components/Chip'
+import { ChevronIcon, ScooterIcon } from '../components/Icons'
 import { ErrorBox, Spinner } from '../components/StateBlocks'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatPrice } from '../lib/format'
+import { formatClock, formatPrice } from '../lib/format'
 import type { Order } from '../lib/types'
 import { useFetch } from '../lib/useFetch'
+import { useLiveTracking } from '../lib/useLiveTracking'
 
-function StatusBadge({ label, tone }: { label: string; tone: 'green' | 'amber' | 'gray' }) {
-  const cls = {
-    green: 'bg-basil/15 text-basil',
-    amber: 'bg-amber/15 text-amber',
-    gray: 'bg-raise text-muted',
-  }[tone]
-  return <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${cls}`}>{label}</span>
+const STAGE_LABEL: Record<string, string> = {
+  pending: 'Awaiting payment',
+  confirmed: 'Order confirmed',
+  preparing: 'In the oven',
+  out_for_delivery: 'On the way',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
 }
 
 function OrderCard({ order }: { order: Order }) {
-  const paid = order.payment_status === 'paid'
+  const live = useLiveTracking(order.tracking)
+  const stage = live?.stage ?? order.status
+  const active = live !== null && !live.delivered
+  const itemCount = order.items.reduce((n, it) => n + it.quantity, 0)
+
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="font-display text-lg font-bold">Order #{order.number}</h3>
-          <p className="text-sm text-muted">{new Date(order.created_at).toLocaleString()}</p>
+    <Link
+      to={`/orders/${order.number}`}
+      className="card hover-lift block overflow-hidden transition-colors"
+    >
+      {/* An order still in flight leads with where it is; a finished one leads
+       * with what it was. */}
+      {active && live && (
+        <div className="flex items-center gap-3 bg-flame/10 px-5 py-3">
+          <ScooterIcon size={30} className="animate-wobble shrink-0 text-flame" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-cream">{STAGE_LABEL[stage] ?? stage}</p>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raise">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear"
+                style={{ width: `${live.progress * 100}%` }}
+              />
+            </div>
+          </div>
+          <span
+            className={`tabular shrink-0 text-sm font-bold ${
+              live.overdue ? 'text-ember' : 'text-flame'
+            }`}
+          >
+            {formatClock(live.secondsToEta)}
+          </span>
         </div>
-        <div className="flex gap-2">
-          <StatusBadge label={order.status.replace(/_/g, ' ')} tone="gray" />
-          <StatusBadge label={paid ? 'paid' : order.payment_status} tone={paid ? 'green' : 'amber'} />
+      )}
+
+      <div className="p-5">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="font-display text-lg font-bold">
+              Order <span className="tabular">#{order.number}</span>
+            </h3>
+            <p className="text-sm text-muted">{new Date(order.created_at).toLocaleString()}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {!active && (
+              <Chip tone={stage === 'delivered' ? 'vegan' : 'neutral'} size="xs">
+                {STAGE_LABEL[stage] ?? stage}
+              </Chip>
+            )}
+            <ChevronIcon size={18} className="text-muted" />
+          </div>
+        </div>
+
+        <p className="mt-3 truncate text-sm text-muted">
+          {order.items.map((it) => `${it.quantity}× ${it.name}`).join(' · ')}
+        </p>
+
+        <div className="tabular mt-3 flex items-baseline justify-between border-t border-line pt-3">
+          <span className="text-sm text-muted">
+            {/* Count what was ordered, not how many lines it took, "1 item"
+              * for two pizzas reads as a mistake. */}
+            {itemCount} item{itemCount === 1 ? '' : 's'}
+            {order.discount > 0 && (
+              <span className="text-basil"> · saved {formatPrice(order.discount)}</span>
+            )}
+          </span>
+          <span className="text-base font-bold text-flame">{formatPrice(order.total)}</span>
         </div>
       </div>
-      <ul className="mt-4 space-y-1.5 text-sm">
-        {order.items.map((it, i) => (
-          <li key={i} className="flex justify-between gap-3">
-            <span className="text-muted">
-              {it.quantity}× {it.name}
-              {it.gluten_free && <span className="text-xs"> · GF crust</span>}
-              {it.toppings.length > 0 && (
-                <span className="text-xs"> ({it.toppings.map((t) => t.name).join(', ')})</span>
-              )}
-              {it.deal_label && (
-                <span className="block text-xs text-basil">{it.deal_label}</span>
-              )}
-            </span>
-            <span>{formatPrice(it.line_total - it.discount)}</span>
-          </li>
-        ))}
-      </ul>
-      <dl className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-muted">Subtotal</dt>
-          <dd>{formatPrice(order.subtotal)}</dd>
-        </div>
-        {order.discount > 0 && (
-          <div className="flex justify-between text-basil">
-            <dt>Deal savings</dt>
-            <dd>−{formatPrice(order.discount)}</dd>
-          </div>
-        )}
-        <div className="flex justify-between">
-          <dt className="text-muted">Delivery</dt>
-          <dd>{formatPrice(order.delivery_fee)}</dd>
-        </div>
-        <div className="mt-1 flex justify-between border-t border-line pt-2 text-base font-bold">
-          <dt>Total</dt>
-          <dd className="text-orange">{formatPrice(order.total)}</dd>
-        </div>
-      </dl>
-    </div>
+    </Link>
   )
 }
 
@@ -81,7 +102,7 @@ export default function Orders() {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center">
         <h1 className="font-display text-2xl font-bold">Sign in to see your orders</h1>
-        <Link to="/login?next=/orders" className="btn-primary mt-6 inline-block rounded-full px-6 py-3 font-semibold">
+        <Link to="/login?next=/orders" className="btn btn-primary mt-6 px-6 py-3">
           Sign in
         </Link>
       </div>
@@ -89,23 +110,31 @@ export default function Orders() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
+    <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="font-display text-3xl font-bold">Your orders</h1>
 
       {justPlaced && (
-        <div className="mt-6 rounded-xl bg-basil/10 px-4 py-3 text-basil">
-          🎉 Order #{justPlaced} placed! We're firing up the oven.
-        </div>
+        <Link
+          to={`/orders/${justPlaced}`}
+          className="mt-6 flex items-center gap-3 rounded-2xl bg-basil/10 px-4 py-3 text-basil ring-1 ring-basil/25"
+        >
+          <span className="text-lg">🎉</span>
+          <span className="flex-1 text-sm font-semibold">
+            Order #{justPlaced} placed, track it live
+          </span>
+          <ChevronIcon size={18} />
+        </Link>
       )}
 
       {error && <ErrorBox message={error} />}
       {loading && <Spinner />}
 
-      {!loading && orders && (
-        orders.length === 0 ? (
+      {!loading &&
+        orders &&
+        (orders.length === 0 ? (
           <div className="py-16 text-center text-muted">
             <p>No orders yet.</p>
-            <Link to="/menu" className="btn-primary mt-4 inline-block rounded-full px-6 py-3 font-semibold">
+            <Link to="/menu" className="btn btn-primary mt-4 px-6 py-3">
               Start an order
             </Link>
           </div>
@@ -115,8 +144,7 @@ export default function Orders() {
               <OrderCard key={o.id} order={o} />
             ))}
           </div>
-        )
-      )}
+        ))}
     </div>
   )
 }

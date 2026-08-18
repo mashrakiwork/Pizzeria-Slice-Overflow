@@ -61,7 +61,7 @@ async def login(body: LoginIn, db: AsyncSession = Depends(get_db)):
 async def request_otp(body: OtpRequestIn, db: AsyncSession = Depends(get_db)):
     code = await auth_service.create_otp(db, body.phone)
     await db.commit()
-    # In dev there is no SMS provider — log the code (and return it) for testing.
+    # In dev there is no SMS provider, log the code (and return it) for testing.
     logger.info("OTP for %s is %s", body.phone, code)
     response: dict[str, str] = {"detail": "Verification code sent"}
     if settings.environment != "prod":

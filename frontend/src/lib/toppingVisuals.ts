@@ -164,22 +164,13 @@ export function spriteFor(name: string): SpriteKey {
     'Cherry Tomatoes': 'tomato',
     Jalapeños: 'jalapeno',
     'Sweet Corn': 'corn',
-    Spinach: 'spinach',
-    Pineapple: 'pineapple',
     'Fresh Basil': 'spinach',
-    'Roasted Garlic': 'garlic',
     'Extra Mozzarella': 'mozzarella',
-    'Vegan Mozzarella': 'mozzarella',
     Parmesan: 'parmesan',
     Feta: 'feta',
     Gorgonzola: 'gorgonzola',
-    'Italian Sausage': 'salami',
-    Meatballs: 'pepperoni',
     'BBQ Sauce': 'bbq',
-    Marinara: 'sauce',
     'Garlic Sauce': 'garlic',
-    Pesto: 'spinach',
-    'Hot Honey': 'sauce',
   }
   return map[name] ?? 'cheese'
 }

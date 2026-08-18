@@ -1,10 +1,11 @@
 """Request/response models for checkout and orders."""
 
-from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.order import OrderStatus, PaymentStatus
+from app.schemas.common import UtcDatetime
 
 
 class OrderItemIn(BaseModel):
@@ -25,10 +26,17 @@ class CheckoutIn(BaseModel):
     delivery: DeliveryIn
 
 
+class RushIn(BaseModel):
+    """How far to fast-forward a demo order."""
+
+    target: Literal["next", "delivered"] = "next"
+
+
 class OrderItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     name: str
+    image_url: str
     unit_price: float
     quantity: int
     line_total: float
@@ -36,6 +44,35 @@ class OrderItemOut(BaseModel):
     gluten_free: bool
     discount: float
     deal_label: str | None
+
+
+class TrackingStop(BaseModel):
+    """One stop on the delivery tracker."""
+
+    key: str
+    label: str
+    detail: str
+    at: UtcDatetime | None
+    reached: bool
+    current: bool
+
+
+class TrackingOut(BaseModel):
+    """Where an order is right now, derived from the clock at request time."""
+
+    stage: OrderStatus
+    stops: list[TrackingStop]
+    #: The rider's position along the tracker, 0..1 (clamped at the door).
+    progress: float
+    #: Counts up past the promise - the clock does not stop at 30 minutes.
+    elapsed_seconds: int
+    eta_at: UtcDatetime | None
+    promised_at: UtcDatetime | None
+    #: Seconds left until the ETA; 0 once it has passed.
+    seconds_to_eta: int
+    is_late: bool
+    #: How far past the promise this order lands, 0 when it is on time.
+    late_by_seconds: int
 
 
 class OrderOut(BaseModel):
@@ -52,8 +89,9 @@ class OrderOut(BaseModel):
     discount: float
     delivery_fee: float
     total: float
-    created_at: datetime
+    created_at: UtcDatetime
     items: list[OrderItemOut]
+    tracking: TrackingOut | None = None
 
 
 class CheckoutOut(BaseModel):

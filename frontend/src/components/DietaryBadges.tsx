@@ -1,6 +1,11 @@
+import Chip from './Chip'
+
 // Small pill badges marking an item as vegan and/or gluten-free. Used on menu
 // cards and in the builder. For customizable pizzas, "gluten-free" means a
 // gluten-free crust is available (chosen in the builder).
+//
+// These render through the shared Chip, so a badge and the matching menu filter
+// are guaranteed to be the same green / the same gold.
 
 export default function DietaryBadges({
   vegan,
@@ -17,20 +22,14 @@ export default function DietaryBadges({
   return (
     <div className={`flex flex-wrap gap-1.5 ${className}`}>
       {vegan && (
-        <span
-          title="Vegan"
-          className="inline-flex items-center gap-1 rounded-full bg-basil/15 px-2 py-0.5 text-xs font-semibold text-basil ring-1 ring-basil/30"
-        >
+        <Chip tone="vegan" size="xs" title="Vegan">
           🌱 Vegan
-        </span>
+        </Chip>
       )}
       {glutenFree && (
-        <span
-          title="Gluten-free"
-          className="inline-flex items-center gap-1 rounded-full bg-amber/15 px-2 py-0.5 text-xs font-semibold text-amber ring-1 ring-amber/30"
-        >
+        <Chip tone="gf" size="xs" title="Gluten-free">
           {glutenFreeLabel}
-        </span>
+        </Chip>
       )}
     </div>
   )

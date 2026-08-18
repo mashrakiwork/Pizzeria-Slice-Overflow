@@ -44,7 +44,7 @@ async def verify_otp(db: AsyncSession, phone: str, code: str) -> bool:
     if otp is None:
         return False
 
-    # SQLite returns naive datetimes; treat them as UTC for comparison.
+    # SQLite returns naive datetimes. Treat them as UTC for comparison.
     expires = otp.expires_at
     if expires.tzinfo is None:
         expires = expires.replace(tzinfo=UTC)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 // A horizontal, snap-scrolling row of cards with prev/next arrows. Shows 1 card
-// on mobile, 2 on sm, 3 on lg — matching the old static grids — and lets the
+// on mobile, 2 on sm, 3 on lg, matching the old static grids, and lets the
 // rest scroll. Arrows only appear when there's actually overflow, and each is
 // disabled at its end of the track.
 export default function Carousel({ children }: { children: ReactNode[] }) {
@@ -40,7 +40,7 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
   // Arrows are hidden on mobile (swipe instead), so the two cards can use the
   // full width with no side gutters and no peek of the next card.
   const arrow =
-    'group absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-surface/80 text-muted shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:border-orange hover:bg-surface hover:text-orange active:scale-95 disabled:pointer-events-none disabled:opacity-0 sm:grid sm:h-11 sm:w-11'
+    'group absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-surface/80 text-muted shadow-lg backdrop-blur-md transition duration-200 hover:scale-105 hover:border-flame hover:bg-surface hover:text-flame active:scale-95 disabled:pointer-events-none disabled:opacity-0 sm:grid sm:h-11 sm:w-11'
 
   return (
     <div className="relative">
@@ -58,12 +58,12 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
 
       <div
         ref={trackRef}
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 sm:mx-16 sm:gap-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mx-16 sm:gap-5"
       >
         {children.map((child, i) => (
           <div
             key={i}
-            className="w-[calc((100%-1rem)/2)] shrink-0 snap-start sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]"
+            className="w-[calc((100%-0.75rem)/2)] shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] lg:w-[calc((100%-2.5rem)/3)]"
           >
             {child}
           </div>

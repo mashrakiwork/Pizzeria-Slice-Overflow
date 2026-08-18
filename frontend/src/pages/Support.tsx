@@ -4,33 +4,33 @@ import { SectionHeading } from '../components/StateBlocks'
 const faqs = [
   {
     q: 'How do I track my order?',
-    a: "Once you place an order you'll get a confirmation with a live status. Delivery usually takes 30–45 minutes.",
+    a: "Open it from My orders and you'll see exactly where it is, in the oven, with the rider, or at your door, plus a live countdown. We aim to have it with you inside 30 minutes.",
   },
   {
     q: 'Do I need an account to order?',
-    a: 'No — you can check out as a guest using just your phone number. Creating an account lets you save your cart and reorder faster.',
+    a: 'No, you can check out as a guest using just your phone number. Creating an account lets you save your cart and reorder faster.',
   },
   {
-    q: 'What payment methods do you accept?',
-    a: 'Card payments at checkout, plus cash on delivery in selected areas.',
+    q: 'How do the deals work?',
+    a: 'Each offer has a condition, a minimum basket, or a window of the day it runs in. The best applicable one is applied automatically per item at checkout; discounts never stack, and your cart shows the same total the kitchen will charge.',
   },
   {
     q: 'Can I customize any pizza?',
-    a: 'Every pizza on the menu can be personalized in the Pizza Builder — add or remove toppings and watch the price update live.',
+    a: 'Every pizza on the menu can be personalized in the Pizza Builder, add or remove toppings, choose which half or quarter they go on, switch to a gluten-free crust, and watch the price update live.',
   },
 ]
 
 function Faq({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="rounded-xl bg-surface ring-1 ring-line">
+    <div className="card">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         className="flex w-full items-center justify-between px-5 py-4 text-left font-semibold text-cream"
       >
         {q}
-        <span className={`text-orange transition-transform ${open ? 'rotate-45' : ''}`}>＋</span>
+        <span className={`text-flame transition-transform ${open ? 'rotate-45' : ''}`}>＋</span>
       </button>
       {open && <p className="px-5 pb-5 text-muted">{a}</p>}
     </div>
@@ -38,7 +38,7 @@ function Faq({ q, a }: { q: string; a: string }) {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-cream outline-none placeholder:text-muted focus:border-orange'
+  'w-full rounded-xl bg-raise px-4 py-3 text-cream outline-none ring-1 ring-line transition-colors placeholder:text-muted focus:ring-2 focus:ring-flame'
 
 export default function Support() {
   const [sent, setSent] = useState(false)
@@ -60,7 +60,7 @@ export default function Support() {
         <div>
           <h3 className="font-display text-2xl font-bold">Send us a message</h3>
           {sent ? (
-            <div className="mt-4 rounded-xl bg-basil/10 p-6 text-center text-basil">
+            <div className="mt-4 rounded-2xl bg-basil/10 p-6 text-center text-basil ring-1 ring-basil/25">
               ✅ Thanks! We'll get back to you shortly.
             </div>
           ) : (
@@ -76,7 +76,7 @@ export default function Support() {
               <textarea required rows={4} placeholder="How can we help?" className={inputClass} />
               <button
                 type="submit"
-                className="w-full rounded-full bg-orange px-6 py-3 font-semibold text-charcoal transition-transform hover:scale-[1.02]"
+                className="btn btn-primary w-full px-6 py-3"
               >
                 Send message
               </button>

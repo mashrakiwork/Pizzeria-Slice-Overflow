@@ -31,7 +31,7 @@ class ProductOut(BaseModel):
 
 
 class ProductDetailOut(ProductOut):
-    # IDs of the toppings this pizza ships with — the builder pre-selects these.
+    # IDs of the toppings this pizza ships with, the builder pre-selects these.
     default_topping_ids: list[int]
 
 

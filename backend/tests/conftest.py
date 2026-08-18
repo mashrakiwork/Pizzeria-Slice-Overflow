@@ -81,6 +81,22 @@ async def client():
                     is_featured=True, product_id=margherita.id,
                 ),
                 Deal(
+                    # Gated behind a basket size: live, but only applies once
+                    # the order clears $40.
+                    title="Family Night", description="Spend more, save more.",
+                    discount_percent=30,
+                    starts_at=now - timedelta(hours=1), ends_at=now + timedelta(hours=2),
+                    category_id=pizzas.id, min_subtotal=Decimal("40.00"),
+                ),
+                Deal(
+                    # A quantity bundle: needs two pizzas in the basket, at any
+                    # price, which is a different gate from Family Night's.
+                    title="Pizza Pair", description="Two pizzas, 10% off.",
+                    discount_percent=10,
+                    starts_at=now - timedelta(hours=1), ends_at=now + timedelta(hours=3),
+                    category_id=pizzas.id, min_quantity=2,
+                ),
+                Deal(
                     title="Expired Deal", description="Over.", discount_percent=50,
                     starts_at=now - timedelta(days=2), ends_at=now - timedelta(days=1),
                 ),

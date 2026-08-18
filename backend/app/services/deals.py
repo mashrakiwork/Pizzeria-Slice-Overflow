@@ -1,10 +1,21 @@
-"""Business logic for deals: validity window and discounted pricing.
+"""Business logic for deals: validity windows, unlock conditions, pricing.
 
 Kept separate from the route handlers so it can be unit-tested in isolation and
 reused (e.g. when applying a deal's discount inside the cart).
+
+A deal is *live* when three things hold at once:
+  1. now falls inside its [starts_at, ends_at] campaign window;
+  2. now falls inside its daypart, if it has one (a lunch rush, a late-night
+     special), evaluated in UTC and rendered by clients in local time,
+  3. the basket clears its `min_subtotal`, if it has one.
+
+(1) and (2) are properties of the clock and decide whether a deal is *shown*.
+(3) is a property of the cart and decides whether it actually *applies*, which
+is why `best_deal_for` takes the subtotal.
 """
 
-from datetime import UTC, datetime
+import random
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.models.deal import Deal
@@ -14,23 +25,106 @@ from app.models.product import Product
 def _as_utc(dt: datetime) -> datetime:
     """Normalize a datetime to timezone-aware UTC.
 
-    SQLite returns naive datetimes even for timezone columns; PostgreSQL returns
+    SQLite returns naive datetimes even for timezone columns. PostgreSQL returns
     aware ones. Treating naive values as UTC keeps comparisons correct on both.
     """
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
 
-def is_active(deal: Deal, now: datetime | None = None) -> bool:
+# --- Daypart windows ------------------------------------------------------
+
+
+def has_daypart(deal: Deal) -> bool:
+    return deal.daypart_start_hour is not None and deal.daypart_end_hour is not None
+
+
+def in_daypart(deal: Deal, now: datetime | None = None) -> bool:
+    """Whether `now` falls inside the deal's hours-of-day window.
+
+    The end hour is exclusive and the window may wrap past midnight, so a
+    21:00-02:00 late-night special covers 23:00 and 01:00 but not 03:00.
+    """
+    if not has_daypart(deal):
+        return True
     now = now or datetime.now(UTC)
-    return _as_utc(deal.starts_at) <= now <= _as_utc(deal.ends_at)
+    hour = _as_utc(now).hour
+    start, end = deal.daypart_start_hour, deal.daypart_end_hour
+    if start == end:
+        return True  # a full-day window
+    if start < end:
+        return start <= hour < end
+    return hour >= start or hour < end  # wraps past midnight
+
+
+def _daypart_ends_at(deal: Deal, now: datetime) -> datetime:
+    """The next moment the deal's daypart closes, at or after `now`."""
+    now = _as_utc(now)
+    end_hour = deal.daypart_end_hour
+    assert end_hour is not None
+    close = now.replace(hour=end_hour % 24, minute=0, second=0, microsecond=0)
+    if close <= now:
+        close += timedelta(days=1)
+    return close
+
+
+# --- Availability ---------------------------------------------------------
+
+
+def is_active(deal: Deal, now: datetime | None = None) -> bool:
+    """Whether the deal is live right now (campaign window *and* daypart)."""
+    now = now or datetime.now(UTC)
+    in_window = _as_utc(deal.starts_at) <= now <= _as_utc(deal.ends_at)
+    return in_window and in_daypart(deal, now)
 
 
 def seconds_remaining(deal: Deal, now: datetime | None = None) -> int | None:
-    """Whole seconds until the deal ends, or None if it is not currently active."""
+    """Whole seconds until the offer stops applying, or None if not active.
+
+    For a deal with a daypart this is whichever comes first: the end of today's
+    window or the end of the campaign - so the countdown never promises more
+    time than the customer actually has.
+    """
     now = now or datetime.now(UTC)
     if not is_active(deal, now):
         return None
-    return int((_as_utc(deal.ends_at) - now).total_seconds())
+    ends = _as_utc(deal.ends_at)
+    if has_daypart(deal):
+        ends = min(ends, _daypart_ends_at(deal, now))
+    return int((ends - now).total_seconds())
+
+
+def conditions(deal: Deal) -> list[str]:
+    """Human-readable unlock requirements, for display next to the offer."""
+    out: list[str] = []
+    if deal.min_quantity is not None:
+        out.append(f"{deal.min_quantity}+ items")
+    if deal.min_subtotal is not None:
+        out.append(f"Orders over ${deal.min_subtotal:.0f}")
+    if has_daypart(deal):
+        out.append(f"{deal.daypart_start_hour:02d}:00-{deal.daypart_end_hour:02d}:00 daily")
+    return out
+
+
+def matches_product(deal: Deal, product: Product) -> bool:
+    """Whether the offer applies to this product at all."""
+    return deal.product_id == product.id or deal.category_id == product.category_id
+
+
+def unlocked_by(deal: Deal, subtotal: Decimal, quantity: int = 0) -> bool:
+    """Whether a basket clears every condition on the offer.
+
+    `subtotal` is the whole basket. `quantity` is how many *matching* items it
+    holds, which is not the same thing: "any two pizzas" has to count pizzas,
+    not drinks, so the caller works it out per deal.
+    """
+    if deal.min_subtotal is not None and subtotal < deal.min_subtotal:
+        return False
+    if deal.min_quantity is not None and quantity < deal.min_quantity:
+        return False
+    return True
+
+
+# --- Pricing --------------------------------------------------------------
 
 
 def discounted_price(base_price: Decimal, discount_percent: int) -> Decimal:
@@ -39,16 +133,14 @@ def discounted_price(base_price: Decimal, discount_percent: int) -> Decimal:
 
 
 def best_deal_for(product: Product, deals: list[Deal]) -> Deal | None:
-    """The active deal giving the biggest discount on `product`, or None.
+    """The best of `deals` for `product`, or None.
 
-    A deal matches a product when it targets that exact product or its category.
-    Only one deal applies per line (the best one) — discounts never stack.
+    `deals` is expected to be already filtered to what the basket has unlocked,
+    because a condition like "any two pizzas" depends on the whole basket and
+    cannot be judged from one product. Only one deal applies per line, the
+    biggest, so discounts never stack.
     """
-    applicable = [
-        d
-        for d in deals
-        if d.product_id == product.id or d.category_id == product.category_id
-    ]
+    applicable = [d for d in deals if matches_product(d, product)]
     if not applicable:
         return None
     return max(applicable, key=lambda d: d.discount_percent)
@@ -58,3 +150,52 @@ def line_discount(line_total: Decimal, discount_percent: int) -> Decimal:
     """Money saved on a line total for a given percentage, rounded to cents."""
     raw = line_total * Decimal(discount_percent) / Decimal(100)
     return raw.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+# --- Demo scheduling ------------------------------------------------------
+#
+# Offers expiring on their own is the point of the engine, but it leaves a demo
+# that has been running for a week with an empty deals page. Rerolling assigns
+# every deal a fresh campaign window relative to `now` - it never creates or
+# deletes rows, so the catalogue of offers stays exactly as seeded.
+
+# Campaign lengths, in hours, cycled across the deals so the countdowns on the
+# page are visibly different from each other rather than all reading "2d 23h".
+_CAMPAIGN_HOURS = (3, 8, 26, 50, 71, 12)
+
+
+def reroll_schedule(
+    deals: list[Deal], now: datetime | None = None, rng: random.Random | None = None
+) -> list[Deal]:
+    """Give every deal a fresh window so the demo has live offers again.
+
+    Two deals are deliberately left off the board - one upcoming, one just
+    expired - so the page keeps demonstrating that offers come and go. Any deal
+    with a daypart gets one centred on the current hour, so it is live now.
+    """
+    now = _as_utc(now or datetime.now(UTC))
+    rng = rng or random.Random()
+
+    ordered = sorted(deals, key=lambda d: d.id or 0)
+    for index, deal in enumerate(ordered):
+        if len(ordered) > 2 and index == len(ordered) - 1:
+            # Freshly expired: proof that deals really do drop off.
+            deal.starts_at = now - timedelta(days=2)
+            deal.ends_at = now - timedelta(minutes=rng.randint(5, 90))
+        elif len(ordered) > 3 and index == len(ordered) - 2:
+            # Upcoming: hidden until it starts.
+            deal.starts_at = now + timedelta(hours=rng.randint(2, 20))
+            deal.ends_at = deal.starts_at + timedelta(days=2)
+        else:
+            hours = _CAMPAIGN_HOURS[index % len(_CAMPAIGN_HOURS)]
+            deal.starts_at = now - timedelta(hours=rng.randint(1, 6))
+            deal.ends_at = now + timedelta(hours=hours, minutes=rng.randint(0, 59))
+
+        if has_daypart(deal):
+            # Anchor the daypart on the current hour so it is open right now,
+            # keeping the same window length it was authored with.
+            span = (deal.daypart_end_hour - deal.daypart_start_hour) % 24 or 4
+            deal.daypart_start_hour = (now.hour - 1) % 24
+            deal.daypart_end_hour = (deal.daypart_start_hour + span) % 24
+
+    return ordered

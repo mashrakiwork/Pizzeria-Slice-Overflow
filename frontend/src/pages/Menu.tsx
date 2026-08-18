@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChipButton } from '../components/Chip'
+import { SearchIcon } from '../components/Icons'
 import Pagination from '../components/Pagination'
 import ProductCard from '../components/ProductCard'
 import Reveal from '../components/Reveal'
@@ -6,7 +8,7 @@ import { ErrorBox, SectionHeading, Spinner } from '../components/StateBlocks'
 import { api } from '../lib/api'
 import { useFetch } from '../lib/useFetch'
 
-// 3 cards per row × 4 rows.
+// 3 cards per row × 4 rows on desktop.
 const PER_PAGE = 12
 
 export default function Menu() {
@@ -51,30 +53,53 @@ export default function Menu() {
 
   return (
     <div className="relative overflow-hidden">
-      {/* Animated warm backdrop so the header isn't floating on flat black. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px]" aria-hidden="true">
-        <div className="animate-drift absolute left-1/4 top-[-8rem] h-96 w-96 -translate-x-1/2 rounded-full bg-orange/15 blur-3xl" />
-        <div
-          className="animate-drift absolute right-1/4 top-[-4rem] h-80 w-80 translate-x-1/2 rounded-full bg-tomato/12 blur-3xl"
-          style={{ animationDelay: '4s' }}
-        />
+      {/* One soft pool of light behind the header. No linear ramp: a wide
+        * gradient across a near-black page is what shows as banding. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[27.5rem]" aria-hidden="true">
+        <div className="absolute left-1/2 top-[-12rem] h-80 w-[30rem] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 py-14">
+      <div className="mx-auto max-w-6xl px-4 py-12">
         <Reveal>
           <SectionHeading eyebrow="Our menu" title="Pick your favorites" />
         </Reveal>
 
-        <div className="mt-8 flex flex-col items-center gap-4">
-        <div className="flex flex-wrap justify-center gap-2">
+        {/* Search first: on a phone it is the fastest route to a known item,
+         * and it is the one control that deserves full width. */}
+        <div className="mt-8">
+          <label className="relative block">
+            <span className="sr-only">Search the menu</span>
+            <SearchIcon
+              size={18}
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search the menu…"
+              className="w-full rounded-full bg-surface py-3 pl-11 pr-4 text-sm text-cream shadow-warm outline-none ring-1 ring-line transition-colors placeholder:text-muted focus:ring-2 focus:ring-flame"
+            />
+          </label>
+        </div>
+
+        {/* Category rail. Scrolls horizontally on a phone rather than wrapping
+         * into three ragged rows.
+         *
+         * `overflow-x: auto` also computes overflow-y to auto, so the box
+         * clips vertically too, which cropped the active pill's glow flat.
+         * The py-3/-my-3 pair gives the shadow room inside the scroller and
+         * then takes the space back out of the layout, and past sm the rail
+         * wraps instead of scrolling so nothing is clipped at all. */}
+        <div className="no-scrollbar -mx-4 -my-3 mt-1 flex gap-2 overflow-x-auto px-4 py-3 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
           {tabs.map((t) => (
             <button
               key={t.slug || 'all'}
               type="button"
               onClick={() => setCategory(t.slug)}
-              className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+              className={`shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
                 category === t.slug
-                  ? 'bg-orange text-charcoal shadow-warm'
+                  ? 'bg-gradient-to-br from-flame to-ember text-white shadow-glow'
                   : 'bg-surface text-muted ring-1 ring-line hover:text-cream'
               }`}
             >
@@ -83,71 +108,47 @@ export default function Menu() {
           ))}
         </div>
 
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search the menu…"
-          className="w-full max-w-sm rounded-full border border-line bg-surface px-5 py-2.5 text-sm text-cream outline-none placeholder:text-muted focus:border-orange focus:ring-2 focus:ring-orange/20"
-        />
-
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        {/* Dietary filters. These render through the same Chip as the badges on
+         * the cards, so an active "Vegan" filter is exactly the green of the
+         * "Vegan" badge it selects for. */}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-muted">Dietary</span>
-          <button
-            type="button"
-            aria-pressed={vegan}
-            onClick={() => setVegan((v) => !v)}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition-colors ${
-              vegan
-                ? 'bg-basil/20 text-basil ring-basil/40'
-                : 'bg-surface text-muted ring-line hover:text-cream'
-            }`}
-          >
+          <ChipButton tone="vegan" active={vegan} onClick={() => setVegan((v) => !v)}>
             🌱 Vegan
-          </button>
-          <button
-            type="button"
-            aria-pressed={glutenFree}
-            onClick={() => setGlutenFree((v) => !v)}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition-colors ${
-              glutenFree
-                ? 'bg-amber/20 text-amber ring-amber/40'
-                : 'bg-surface text-muted ring-line hover:text-cream'
-            }`}
-          >
+          </ChipButton>
+          <ChipButton tone="gf" active={glutenFree} onClick={() => setGlutenFree((v) => !v)}>
             Gluten-free
-          </button>
+          </ChipButton>
         </div>
-      </div>
 
-      {error && <ErrorBox message={error} />}
-      {loading && <Spinner />}
+        {error && <ErrorBox message={error} />}
+        {loading && <Spinner />}
 
-      {!loading && products && (
-        <>
-          {products.length === 0 ? (
-            <p className="py-16 text-center text-muted">No items match your search.</p>
-          ) : (
-            <div ref={gridTop} className="scroll-mt-24">
-              <div className="mt-10 mb-8">
-                <Pagination page={current} pageCount={pageCount} onChange={goTo} />
+        {!loading && products && (
+          <>
+            {products.length === 0 ? (
+              <p className="py-16 text-center text-muted">No items match your search.</p>
+            ) : (
+              <div ref={gridTop} className="scroll-mt-24">
+                <div className="mb-8 mt-10">
+                  <Pagination page={current} pageCount={pageCount} onChange={goTo} />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+                  {pageItems.map((p, i) => (
+                    <Reveal key={p.id} delay={(i % 3) * 90} className="h-full">
+                      <ProductCard product={p} />
+                    </Reveal>
+                  ))}
+                </div>
+
+                <div className="mt-10">
+                  <Pagination page={current} pageCount={pageCount} onChange={goTo} />
+                </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
-                {pageItems.map((p, i) => (
-                  <Reveal key={p.id} delay={(i % 3) * 90} className="h-full">
-                    <ProductCard product={p} />
-                  </Reveal>
-                ))}
-              </div>
-
-              <div className="mt-10">
-                <Pagination page={current} pageCount={pageCount} onChange={goTo} />
-              </div>
-            </div>
-          )}
-        </>
-      )}
+            )}
+          </>
+        )}
       </div>
     </div>
   )

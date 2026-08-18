@@ -19,9 +19,10 @@ from app.models.category import Category
 from app.models.deal import Deal
 from app.models.product import Product, product_default_toppings
 from app.models.topping import Topping, ToppingKind
+from app.services import deals as deals_service
 
 # Slug -> Unsplash photo ID (free for commercial use, no attribution required).
-# Every item has its OWN photo — no image is shared between two items.
+# Every item has its OWN photo, no image is shared between two items.
 _PHOTOS = {
     # Pizzas
     "margherita": "1574071318508-1cdbab80d002",
@@ -29,7 +30,7 @@ _PHOTOS = {
     "quattro-formaggi": "1585238342024-78d387f4a707",
     "veggie-supreme": "1590947132387-155cc02f3212",
     "bbq-chicken": "1565299624946-b28f40a0ae38",
-    "hawaiian": "1594007654729-407eedc4be65",
+    "ham-and-tomato": "1594007654729-407eedc4be65",
     "meat-lovers": "1705286324371-d6a6d9519dc2",
     "spicy-diavola": "1534308983496-4fabb1a015ee",
     "truffle-mushroom": "1692737580563-7ba2d896f0f6",
@@ -71,7 +72,16 @@ _PHOTOS = {
 _FALLBACK_PHOTO = "1513104890138-7c749659a591"
 
 
+# A couple of items are illustrated from our own assets rather than a stock
+# photo, because no stock shot says "a base, ready for whatever you want".
+_LOCAL_IMAGES = {
+    "build-your-own": "/assets/pizza-base.png",
+}
+
+
 def img(slug: str) -> str:
+    if slug in _LOCAL_IMAGES:
+        return _LOCAL_IMAGES[slug]
     photo_id = _PHOTOS.get(slug, _FALLBACK_PHOTO)
     return f"https://images.unsplash.com/photo-{photo_id}?w=800&q=70&auto=format&fit=crop"
 
@@ -87,6 +97,11 @@ CATEGORIES = [
 # For customizable pizzas, gluten_free means "a gluten-free crust is available"
 # (chosen in the builder). For everything else it means the item itself is GF.
 PRODUCTS = [
+    # The blank canvas. Every other pizza is a suggestion; this one exists so
+    # "build exactly what you want" is an item you can actually click.
+    ("pizzas", "Build Your Own", "build-your-own",
+     "A hand-stretched base with San Marzano tomato and mozzarella. Everything else is up to you.",
+     "11.00", True, False, True),
     ("pizzas", "Margherita", "margherita",
      "San Marzano tomato, fresh mozzarella, basil, olive oil.", "13.50", True, False, True),
     ("pizzas", "Pepperoni", "pepperoni",
@@ -97,22 +112,22 @@ PRODUCTS = [
      "Peppers, mushrooms, onions, olives and sweet corn.", "15.50", True, False, True),
     ("pizzas", "BBQ Chicken", "bbq-chicken",
      "Grilled chicken, red onion and tangy BBQ sauce.", "17.50", True, False, True),
-    ("pizzas", "Hawaiian", "hawaiian",
-     "Ham, pineapple and mozzarella. A classic debate-starter.", "15.00", True, False, True),
+    ("pizzas", "Ham & Tomato", "ham-and-tomato",
+     "Ham, cherry tomatoes and mozzarella. Simple, done properly.", "15.00", True, False, True),
     ("pizzas", "Meat Lovers", "meat-lovers",
-     "Pepperoni, Italian sausage, bacon and ham. Serious protein.", "18.50", True, False, True),
+     "Pepperoni, salami, bacon and ham. Serious protein.", "18.50", True, False, True),
     ("pizzas", "Spicy Diavola", "spicy-diavola",
      "Spicy salami and jalapeños with a fiery chili kick.", "16.50", True, False, True),
     ("pizzas", "Truffle Mushroom", "truffle-mushroom",
-     "Roasted mushrooms, garlic and mozzarella finished with truffle oil.",
+     "Roasted mushrooms and mozzarella, finished with truffle oil.",
      "18.00", True, False, True),
     ("pizzas", "Vegan Garden", "vegan-garden",
-     "Vegan mozzarella, peppers, mushrooms, spinach and cherry tomatoes.",
+     "Peppers, mushrooms, cherry tomatoes and fresh basil. Plant-powered.",
      "16.00", True, True, True),
     ("pizzas", "Vegan BBQ", "vegan-bbq",
-     "Vegan mozzarella, smoky BBQ sauce, onions and peppers.", "17.00", True, True, True),
+     "Smoky BBQ sauce, sweet onions and peppers. Plant-powered.", "17.00", True, True, True),
     ("pizzas", "Marinara", "marinara",
-     "The original: tomato, roasted garlic and oregano. No cheese, fully vegan.",
+     "No cheese, just San Marzano tomato, oregano, fresh basil and black olives. Fully vegan.",
      "12.00", True, True, True),
 
     ("drinks", "Coca-Cola", "coca-cola", "Chilled 330ml can.", "3.00", False, True, True),
@@ -160,14 +175,11 @@ TOPPINGS = [
     ("Parmesan", ToppingKind.cheese, "2.00", False, True),
     ("Feta", ToppingKind.cheese, "2.25", False, True),
     ("Gorgonzola", ToppingKind.cheese, "2.25", False, True),
-    ("Vegan Mozzarella", ToppingKind.cheese, "2.50", True, True),
     ("Pepperoni", ToppingKind.meat, "2.75", False, True),
     ("Ham", ToppingKind.meat, "2.50", False, True),
     ("Bacon", ToppingKind.meat, "2.75", False, True),
     ("Grilled Chicken", ToppingKind.meat, "3.00", False, True),
     ("Salami", ToppingKind.meat, "2.75", False, True),
-    ("Italian Sausage", ToppingKind.meat, "2.75", False, True),
-    ("Meatballs", ToppingKind.meat, "3.00", False, False),  # breaded — not gluten-free
     ("Mushrooms", ToppingKind.veggie, "1.75", True, True),
     ("Onions", ToppingKind.veggie, "1.25", True, True),
     ("Bell Peppers", ToppingKind.veggie, "1.50", True, True),
@@ -175,33 +187,28 @@ TOPPINGS = [
     ("Cherry Tomatoes", ToppingKind.veggie, "1.50", True, True),
     ("Jalapeños", ToppingKind.veggie, "1.25", True, True),
     ("Sweet Corn", ToppingKind.veggie, "1.25", True, True),
-    ("Spinach", ToppingKind.veggie, "1.50", True, True),
-    ("Pineapple", ToppingKind.veggie, "1.50", True, True),
     ("Fresh Basil", ToppingKind.veggie, "1.25", True, True),
-    ("Roasted Garlic", ToppingKind.veggie, "1.25", True, True),
     ("BBQ Sauce", ToppingKind.sauce, "1.00", True, True),
-    ("Marinara", ToppingKind.sauce, "0.75", True, True),
-    ("Garlic Sauce", ToppingKind.sauce, "1.00", False, True),  # creamy — dairy
-    ("Pesto", ToppingKind.sauce, "1.25", False, True),  # contains parmesan
-    ("Hot Honey", ToppingKind.sauce, "1.25", False, True),  # honey — not vegan
+    ("Garlic Sauce", ToppingKind.sauce, "1.00", False, True),  # creamy, dairy
 ]
 
-# Toppings each pizza ships with — the builder pre-loads exactly these. Every
+# Toppings each pizza ships with, the builder pre-loads exactly these. Every
 # pizza includes the signature toppings its name/description promises, and every
 # vegan pizza's defaults are all vegan (so it validates against its own rules).
 DEFAULT_TOPPINGS = {
+    "build-your-own": [],
     "margherita": ["Fresh Basil"],
     "pepperoni": ["Pepperoni"],
     "quattro-formaggi": ["Extra Mozzarella", "Parmesan", "Feta", "Gorgonzola"],
     "veggie-supreme": ["Bell Peppers", "Mushrooms", "Onions", "Black Olives", "Sweet Corn"],
     "bbq-chicken": ["Grilled Chicken", "Onions", "BBQ Sauce"],
-    "hawaiian": ["Ham", "Pineapple"],
-    "meat-lovers": ["Pepperoni", "Italian Sausage", "Bacon", "Ham"],
+    "ham-and-tomato": ["Ham", "Cherry Tomatoes"],
+    "meat-lovers": ["Pepperoni", "Salami", "Bacon", "Ham"],
     "spicy-diavola": ["Salami", "Jalapeños"],
-    "truffle-mushroom": ["Mushrooms", "Roasted Garlic", "Extra Mozzarella"],
-    "vegan-garden": ["Vegan Mozzarella", "Bell Peppers", "Mushrooms", "Spinach", "Cherry Tomatoes"],
-    "vegan-bbq": ["Vegan Mozzarella", "BBQ Sauce", "Onions", "Bell Peppers"],
-    "marinara": ["Roasted Garlic"],
+    "truffle-mushroom": ["Mushrooms", "Extra Mozzarella"],
+    "vegan-garden": ["Bell Peppers", "Mushrooms", "Cherry Tomatoes", "Fresh Basil"],
+    "vegan-bbq": ["BBQ Sauce", "Onions", "Bell Peppers"],
+    "marinara": ["Fresh Basil", "Black Olives"],
 }
 
 
@@ -258,54 +265,72 @@ async def seed() -> None:
             toppings[name] = topping
 
         # Attach each pizza's predefined toppings while the objects are still
-        # transient — assigning after flush would trigger an async lazy-load.
+        # transient, assigning after flush would trigger an async lazy-load.
         for slug, topping_names in DEFAULT_TOPPINGS.items():
             products[slug].default_toppings = [toppings[n] for n in topping_names]
 
         await db.flush()  # assign IDs and create association rows
 
         pizzas_cat = categories["pizzas"]
+        desserts_cat = categories["desserts"]
         bbq = products["bbq-chicken"]
-        meat_lovers = products["meat-lovers"]
         vegan_garden = products["vegan-garden"]
         margherita = products["margherita"]
 
         deals = [
-            # Active, featured, whole-category deal — applied to every pizza line
-            # at checkout, so two pizzas really are 25% cheaper than buying solo.
+            # Every offer here asks the customer for *something* - a time of
+            # day, a basket size, or a commitment to one particular pizza. A
+            # discount with no condition attached is not a deal, it is just a
+            # lower price, and nobody would ever choose not to use it.
+            #
+            # Active + featured. Broad (every pizza) but only for a few hours a
+            # day, so it steers demand into the quiet lunch shift.
             Deal(
-                title="Two-Pizza Tuesday",
-                description="25% off every pizza, all day. Grab a friend.",
+                title="Happy Hour",
+                # No hours in the copy: the window lives in the daypart columns
+                # and the storefront renders it in the visitor's own timezone.
+                description=(
+                    "15% off every pizza while the window is open. Beat the "
+                    "dinner crowd, keep the change."
+                ),
                 image_url=img("deal-tuesday"),
-                discount_percent=25,
+                discount_percent=15,
                 starts_at=now - timedelta(hours=6),
                 ends_at=now + timedelta(days=3),
                 is_featured=True,
                 category_id=pizzas_cat.id,
+                daypart_start_hour=11,
+                daypart_end_hour=15,
             ),
-            # Active, tied to a specific product.
+            # Active. Also broad, but it has to be earned with a real basket -
+            # the classic "feed the table" bundle.
             Deal(
-                title="BBQ Chicken Special",
-                description="Our BBQ Chicken pizza, 20% off this week only.",
-                image_url=img("deal-bbq"),
+                title="Family Night",
+                description=(
+                    "Spend $45 and take 20% off the pizzas. Built for four, "
+                    "survivable by two."
+                ),
+                image_url=img("deal-meat"),
                 discount_percent=20,
                 starts_at=now - timedelta(days=1),
                 ends_at=now + timedelta(days=5),
+                category_id=pizzas_cat.id,
+                min_subtotal=Decimal("45.00"),
+            ),
+            # Active, tied to one product: no condition needed, because
+            # choosing this pizza *is* the condition.
+            Deal(
+                title="Chef's Pick: BBQ Chicken",
+                description="This week's pick is 20% off. Next week it moves on.",
+                image_url=img("deal-bbq"),
+                discount_percent=20,
+                starts_at=now - timedelta(days=1),
+                ends_at=now + timedelta(days=4),
                 product_id=bbq.id,
             ),
-            # Active, product deal on a new pizza.
+            # Active, product deal promoting the plant-based option.
             Deal(
-                title="Meat Lovers Monday",
-                description="15% off the Meat Lovers. Fuel up.",
-                image_url=img("deal-meat"),
-                discount_percent=15,
-                starts_at=now - timedelta(days=2),
-                ends_at=now + timedelta(days=4),
-                product_id=meat_lovers.id,
-            ),
-            # Active, promotes the plant-based option.
-            Deal(
-                title="Go Vegan Week",
+                title="Plant-Powered Week",
                 description="20% off the Vegan Garden. Plant-powered and proud.",
                 image_url=img("deal-vegan"),
                 discount_percent=20,
@@ -313,17 +338,53 @@ async def seed() -> None:
                 ends_at=now + timedelta(days=6),
                 product_id=vegan_garden.id,
             ),
-            # Upcoming — should be hidden until it starts.
+            # Active. A dessert upsell - deep, but only once the main order is
+            # already worth $30, so it adds to a basket instead of shrinking it.
+            Deal(
+                title="Sweet Finish",
+                description="25% off dessert on orders over $30. Save room.",
+                image_url=img("tiramisu"),
+                discount_percent=25,
+                starts_at=now - timedelta(hours=10),
+                ends_at=now + timedelta(days=2),
+                category_id=desserts_cat.id,
+                min_subtotal=Decimal("30.00"),
+            ),
+            # Two quantity bundles. Every other offer here discounts *what*
+            # you order; these discount *how much*, which is the shape most
+            # pizzerias actually use, and the reason they are permanent rather
+            # than a flash window.
+            Deal(
+                title="Pizza Pair",
+                description="Any two pizzas, 10% off the lot. No code, no window.",
+                image_url=img("deal-weekend"),
+                discount_percent=10,
+                starts_at=now - timedelta(days=2),
+                ends_at=now + timedelta(days=3),
+                category_id=pizzas_cat.id,
+                min_quantity=2,
+            ),
+            Deal(
+                title="Party of Three",
+                description="Three pizzas or more, 15% off. Feeding a crowd should cost less.",
+                image_url=img("deal-launch"),
+                discount_percent=15,
+                starts_at=now - timedelta(days=2),
+                ends_at=now + timedelta(days=3),
+                category_id=pizzas_cat.id,
+                min_quantity=3,
+            ),
+            # Upcoming - should be hidden until it starts.
             Deal(
                 title="Weekend Margherita Madness",
-                description="30% off the classic Margherita. Starts soon!",
+                description="25% off the classic Margherita. Starts soon!",
                 image_url=img("deal-weekend"),
-                discount_percent=30,
+                discount_percent=25,
                 starts_at=now + timedelta(days=2),
                 ends_at=now + timedelta(days=4),
                 product_id=margherita.id,
             ),
-            # Expired — proves offers disappear automatically once ended.
+            # Expired - proves offers disappear automatically once ended.
             Deal(
                 title="Launch Week Giveaway",
                 description="15% off everything to celebrate our opening.",
@@ -335,12 +396,19 @@ async def seed() -> None:
             ),
         ]
         db.add_all(deals)
+        await db.flush()
+
+        # The windows above document each offer's intent. This normalises them
+        # against the moment of seeding, so a freshly seeded demo always opens
+        # with live offers and an open lunch daypart. It is the same code path
+        # the "refresh deals" button uses.
+        deals_service.reroll_schedule(deals, now)
 
         await db.commit()
 
     print(
         f"Seeded {len(CATEGORIES)} categories, {len(PRODUCTS)} products, "
-        f"{len(TOPPINGS)} toppings, {len(deals)} deals (4 active, 1 upcoming, 1 expired)."
+        f"{len(TOPPINGS)} toppings, {len(deals)} deals."
     )
 
 

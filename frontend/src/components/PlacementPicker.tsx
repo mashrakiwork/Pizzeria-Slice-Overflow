@@ -47,7 +47,7 @@ export default function PlacementPicker({
             title={p.label}
             onClick={() => onChange(p.key)}
             className={`grid h-8 w-8 place-items-center rounded-lg border transition-colors ${
-              active ? 'border-orange bg-orange' : 'border-line bg-raise hover:border-muted'
+              active ? 'border-flame bg-flame' : 'border-line bg-raise hover:border-muted'
             }`}
           >
             <RegionIcon region={p.key} />

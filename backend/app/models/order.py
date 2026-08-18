@@ -2,13 +2,19 @@
 
 Line items store a *snapshot* (name, unit price, toppings) so an order's history
 stays correct even if the menu or prices change later.
+
+Fulfilment works the same way the deals engine does: instead of a background job
+walking orders through the kitchen, each order draws its own durations once (at
+confirmation) and its current stage is derived from the clock at read time. See
+app/services/tracking.py.
 """
 
 import secrets
+from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import JSON, ForeignKey, Numeric, String
+from sqlalchemy import JSON, DateTime, ForeignKey, Numeric, String
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -51,6 +57,9 @@ class Order(Base, TimestampMixin):
     )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
 
+    # The last *decided* state. Fulfilment progress (preparing -> out for
+    # delivery -> delivered) is derived from the timings below rather than read
+    # from here. Tracking.stage_of is the single answer to "where is it now".
     status: Mapped[OrderStatus] = mapped_column(
         SAEnum(OrderStatus, name="order_status"), default=OrderStatus.pending
     )
@@ -64,8 +73,22 @@ class Order(Base, TimestampMixin):
     delivery_phone: Mapped[str] = mapped_column(String(32))
     delivery_address: Mapped[str] = mapped_column(String(400))
 
-    # Totals (server-computed). subtotal is the pre-discount sum of line totals;
-    # discount is the total saved from applied deals; total = subtotal - discount
+    # --- Fulfilment timings ------------------------------------------------
+    # The clock starts when payment settles. The three durations are drawn once,
+    # then never change, so every client computing the current stage from them
+    # agrees. promised_seconds is the delivery promise made at checkout, stored
+    # per order (like the prices) so a later change to the promise can't rewrite
+    # whether a past order arrived on time.
+    confirmed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
+    accept_seconds: Mapped[int] = mapped_column(default=0)
+    prep_seconds: Mapped[int] = mapped_column(default=0)
+    delivery_seconds: Mapped[int] = mapped_column(default=0)
+    promised_seconds: Mapped[int] = mapped_column(default=0)
+
+    # Totals (server-computed). subtotal is the pre-discount sum of line
+    # totals, discount is the total saved from applied deals. Total = subtotal - discount
     # + delivery_fee.
     subtotal: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     discount: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=Decimal("0.00"))
@@ -100,5 +123,8 @@ class OrderItem(Base):
     # Deal applied to this line, if any (snapshot for the order history).
     discount: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=Decimal("0.00"))
     deal_label: Mapped[str | None] = mapped_column(String(120), default=None)
+    # Image for the item as ordered, so order history renders without a join
+    # back to a product that may since have been renamed or removed.
+    image_url: Mapped[str] = mapped_column(String(500), default="")
 
     order: Mapped["Order"] = relationship(back_populates="items")

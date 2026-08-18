@@ -2,7 +2,7 @@
 // driven by the same `page`/`onChange`, so they stay in sync for free.
 //
 // The row always anchors the first and last page, with a window of ±SIBLINGS
-// around the current page in between and `…` gaps for anything skipped — e.g.
+// around the current page in between and `…` gaps for anything skipped, e.g.
 // page 7 of 20 -> 1 … 5 6 7 8 9 … 20. So a 100+ page list stays compact while
 // you can always jump to the ends.
 const SIBLINGS = 2
@@ -31,13 +31,13 @@ export default function Pagination({
   if (pageCount <= 1) return null
 
   const btn =
-    'grid h-9 min-w-9 place-items-center rounded-lg px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
+    'tabular grid h-9 min-w-9 place-items-center rounded-xl px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 
   return (
     <nav className="flex items-center justify-center gap-1.5" aria-label="Pagination">
       <button
         type="button"
-        className={`${btn} bg-surface text-cream ring-1 ring-line hover:enabled:border-orange`}
+        className={`${btn} bg-surface text-cream ring-1 ring-line hover:enabled:text-flame`}
         onClick={() => onChange(page - 1)}
         disabled={page === 1}
         aria-label="Previous page"
@@ -58,7 +58,7 @@ export default function Pagination({
             aria-current={item === page ? 'page' : undefined}
             className={`${btn} ${
               item === page
-                ? 'bg-orange text-charcoal shadow-warm'
+                ? 'bg-gradient-to-br from-flame to-ember text-white shadow-glow'
                 : 'bg-surface text-muted ring-1 ring-line hover:text-cream'
             }`}
           >
@@ -69,7 +69,7 @@ export default function Pagination({
 
       <button
         type="button"
-        className={`${btn} bg-surface text-cream ring-1 ring-line hover:enabled:border-orange`}
+        className={`${btn} bg-surface text-cream ring-1 ring-line hover:enabled:text-flame`}
         onClick={() => onChange(page + 1)}
         disabled={page === pageCount}
         aria-label="Next page"

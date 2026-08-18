@@ -1,4 +1,4 @@
-"""Aggregate API router — every route module is included here."""
+"""Aggregate API router, every route module is included here."""
 
 from fastapi import APIRouter
 

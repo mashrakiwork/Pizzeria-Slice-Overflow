@@ -1,47 +1,80 @@
 @import 'tailwindcss';
 
 /* ------------------------------------------------------------------ *
- * SliceOverflow design tokens — modern, dark, high-contrast.          *
- * Neutral near-black surfaces + a vibrant orange→red accent.          *
- * Defined in @theme so Tailwind generates utilities (bg-surface, …).  *
+ * SliceOverflow design system.
+ *
+ * Palette: strictly NEUTRAL near-blacks. An earlier pass tinted every
+ * surface warm to "match the food". At low lightness that reads as
+ * brown, and brown reads as dirty. Food photography supplies all the
+ * warmth a page needs, the interface underneath it should be clean and
+ * get out of the way. Four elevation steps (ink -> coal -> surface ->
+ * raise) so a card separates from its band without needing a border.
+ *
+ * Accent: one flame gradient (orange -> ember) used for exactly one
+ * thing, the primary action. Everything else is a neutral or a
+ * semantic colour, so the eye always knows where to click.
+ *
+ * Semantics are fixed across the whole app: basil = vegan, gold =
+ * gluten-free, ember = destructive/late, flame = brand/primary. A colour
+ * never means two things.
  * ------------------------------------------------------------------ */
 @theme {
-  /* Surfaces — cool neutral, with strong elevation steps so cards clearly pop */
-  --color-night: #08080b;
-  --color-deep: #0f0f17; /* one step up from night, for alternating section bands */
-  --color-surface: #24242f;
-  --color-raise: #313140;
-  --color-line: #4a4a5c;
-  --color-charcoal: #050507;
+  /* Surfaces, neutral, very slightly cool. No red in the mix. */
+  --color-ink: #0c0d10; /* page */
+  --color-coal: #101217; /* alternating section bands */
+  --color-surface: #16181d; /* cards */
+  --color-raise: #212429; /* controls inside cards */
+  --color-line: #2e323a; /* hairlines */
+  --color-charcoal: #090a0d; /* footer, text on flame */
 
   /* Text */
-  --color-cream: #f7f7fa;
-  --color-muted: #aeaebd;
+  --color-cream: #f4f5f7;
+  --color-muted: #9ba0aa;
 
-  /* Brand accents — vibrant */
-  --color-orange: #ff7a18;
-  --color-orange-bright: #ff9a45;
-  --color-tomato: #ff3d57;
-  --color-basil: #35d07f;
-  --color-amber: #ffca45;
+  /* Brand */
+  --color-flame: #ff6b2c;
+  --color-flame-soft: #ff9057;
+  --color-ember: #e8442e;
 
-  /* Typography */
-  --font-display: 'Playfair Display', ui-serif, Georgia, serif;
+  /* Semantic */
+  --color-basil: #3dd68c; /* vegan */
+  --color-gold: #ffb020; /* gluten-free, ratings */
+
+  /* Typography. Outfit is geometric and warm at display sizes, Inter is
+   * the most legible thing going at 13-16px. */
+  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-warm: 0 18px 50px -22px rgba(0, 0, 0, 0.85);
-  --shadow-glow: 0 10px 40px -12px rgba(255, 122, 24, 0.45);
+  --shadow-warm: 0 1.125rem 2.5rem -1.5rem rgba(0, 0, 0, 0.9);
+  --shadow-glow: 0 0.75rem 2.125rem -0.875rem rgba(255, 107, 44, 0.55);
+
+  --radius-card: 1.25rem;
+
+  /* Mobile lays a fixed tab bar over the bottom of the page; every
+   * bottom-anchored element offsets by this so nothing hides under it. */
+  --tabbar-h: 4.5rem;
+  /* The floating header. The hero reserves this at its top so the headline
+   * cannot slide underneath the logo. */
+  --header-h: 4.25rem;
 }
 
 html {
   scroll-behavior: smooth;
+  /* A backstop so one over-wide element can never make the whole page scroll
+   * sideways. `clip` rather than `hidden`: hidden would turn the root into a
+   * scroll container and break the sticky hero. */
+  overflow-x: clip;
 }
 
 body {
-  background-color: var(--color-night);
+  background-color: var(--color-ink);
+  /* The real surface is .page-surface, mounted once in Layout. */
   color: var(--color-cream);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  /* Never let a wide element sideways-scroll the whole page. */
+  overflow-x: clip;
 }
 
 h1,
@@ -49,76 +82,181 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
-/* Vibrant primary button — orange→red gradient with a soft glow. */
-.btn-primary {
-  background-image: linear-gradient(135deg, var(--color-orange), var(--color-tomato));
-  color: #fff;
-  box-shadow: var(--shadow-glow);
+/* Prices and countdowns: tabular figures so digits don't jitter as they
+ * tick, which is very visible on a live delivery timer. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ *
+ * Buttons. One primary style, one secondary, one quiet, used verbatim
+ * everywhere so "the main action" always looks the same.
+ * ------------------------------------------------------------------ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  white-space: nowrap;
   transition:
     transform 0.15s ease,
-    filter 0.15s ease;
+    filter 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
-.btn-primary:hover {
-  transform: scale(1.05);
-  filter: brightness(1.06);
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background-image: linear-gradient(135deg, var(--color-flame), var(--color-ember));
+  color: #fff;
+  box-shadow: var(--shadow-glow);
+}
+.btn-primary:not(:disabled):hover {
+  filter: brightness(1.08);
+  transform: translateY(-0.0625rem);
+}
+
+.btn-secondary {
+  background-color: var(--color-raise);
+  color: var(--color-cream);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.btn-secondary:not(:disabled):hover {
+  background-color: var(--color-line);
+}
+
+.btn-ghost {
+  color: var(--color-muted);
+}
+.btn-ghost:not(:disabled):hover {
+  color: var(--color-cream);
 }
 
 /* Accent gradient text for headline highlights. */
 .text-gradient {
-  background-image: linear-gradient(120deg, var(--color-orange-bright), var(--color-tomato));
+  background-image: linear-gradient(115deg, var(--color-flame-soft), var(--color-ember));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Subtle brand glow blobs behind sections. */
+/* Soft lift behind a feature panel. Neutral by design: the accent belongs on
+ * controls, never spread across a background, where it just tints the dark
+ * surface brown. */
 .warm-radial {
-  background-image: radial-gradient(circle at 25% 20%, rgba(255, 122, 24, 0.16), transparent 45%),
-    radial-gradient(circle at 80% 80%, rgba(255, 61, 87, 0.14), transparent 45%);
+  background-image: radial-gradient(circle at 24% 8%, rgba(255, 255, 255, 0.055), transparent 42%),
+    radial-gradient(circle at 82% 92%, rgba(255, 255, 255, 0.035), transparent 42%);
+}
+
+/* Card shell. Cards carry their own elevation, so sections never need
+ * divider lines between them. */
+.card {
+  background-color: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    var(--shadow-warm);
 }
 
 /* ------------------------------------------------------------------ *
- * Section rhythm — bands whose tint FADES in and out at their top and  *
- * bottom edges (a masked ::before layer), so neighbouring sections     *
- * blend together with no hard divider lines anywhere.                  *
+ * Page surface.
+ *
+ * The background is a seamless pizza line-art tile (tools/make_pattern.py)
+ * rather than a flat colour with gradients over it. That was the whole
+ * source of the banding: every gradient here runs between two very dark
+ * colours, and 8-bit output has nowhere near enough steps to render that
+ * smoothly, so it quantises into stripes no matter how gentle the ramp
+ * is. A texture has no ramp to quantise, and it gives a dark page
+ * something to look at instead of asking a gradient to do it.
+ *
+ * Fixed, so it reads as a surface the page moves over rather than
+ * wallpaper glued to the content.
  * ------------------------------------------------------------------ */
-.band {
-  position: relative;
-  isolation: isolate;
+.page-surface {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  /* The base colour is flat everywhere. Nothing ramps it, that is the whole
+   * point, since a ramp between two near-blacks is what banded. */
+  background-color: var(--color-ink);
 }
-.band::before {
+
+/* The doodles, hand-drawn ink, converted to light-on-transparent by
+ * tools/make_pattern.py. Their ALPHA is masked toward the middle of the viewport so
+ * headlines and cards sit on quiet ground. Fading a subtle texture's opacity
+ * bands far less than fading one dark colour into another, because there is
+ * no large flat area of nearly-equal values for 8-bit output to quantise. */
+.page-surface::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('/patterns/pizza-doodles.webp');
+  background-repeat: repeat;
+  background-size: 31.25rem 31.25rem;
+  opacity: 0.17;
+  -webkit-mask-image: radial-gradient(125% 88% at 50% 42%, transparent 10%, #000 72%);
+  mask-image: radial-gradient(125% 88% at 50% 42%, transparent 10%, #000 72%);
+}
+
+/* A couple of percent of grain over the top, which dithers the mask ramp
+ * above and anything else on the page that fades. */
+.page-surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------ *
+ * Site header.
+ *
+ * Transparent at the very top, solid once you have scrolled, but as a
+ * continuous ramp driven by --solid, not a class that flips at a
+ * threshold. Flipping it meant the background texture behind the bar
+ * jumped in strength between "scrolled to the top" and one notch down.
+ *
+ * The tint and the blur live on a ::before rather than on the header, so
+ * the backdrop filter applies only to what is behind the bar and never
+ * to the logo and links sitting on it.
+ * ------------------------------------------------------------------ */
+.site-header::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 15%, #000 85%, transparent);
-  mask-image: linear-gradient(180deg, transparent, #000 15%, #000 85%, transparent);
-}
-.band-deep::before {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 30%),
-    var(--color-deep);
-}
-.band-warm::before {
-  background:
-    radial-gradient(72% 60% at 50% 0%, rgba(255, 122, 24, 0.2), transparent 62%),
-    radial-gradient(60% 55% at 84% 112%, rgba(255, 61, 87, 0.15), transparent 60%),
-    var(--color-deep);
+  background-color: var(--color-ink);
+  opacity: calc(var(--solid, 0) * 0.88);
+  -webkit-backdrop-filter: blur(calc(var(--solid, 0) * 1rem));
+  backdrop-filter: blur(calc(var(--solid, 0) * 1rem));
+  box-shadow: 0 0.625rem 1.875rem -1.5rem rgba(0, 0, 0, calc(var(--solid, 0) * 0.9));
 }
 
+/* Section rhythm comes from spacing and card elevation. There is
+ * deliberately no alternating band tint any more: every one of those was a
+ * large-area ramp between two near-black colours, which is precisely what
+ * banded. The texture above carries the page instead. */
+
 /* ------------------------------------------------------------------ *
- * Motion — ambient life + scroll reveals. Everything here is disabled  *
- * under prefers-reduced-motion (see the bottom of this file).          *
+ * Motion, ambient life + scroll reveals. Everything here is disabled
+ * under prefers-reduced-motion (see the bottom of this file).
  * ------------------------------------------------------------------ */
 @keyframes floaty {
   0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
-  50% { transform: translateY(-16px) rotate(var(--rot, 0deg)); }
-}
-@keyframes kenburns {
-  0% { transform: scale(1.05) translate(0, 0); }
-  100% { transform: scale(1.16) translate(-2%, -2%); }
+  50% { transform: translateY(-0.875rem) rotate(var(--rot, 0deg)); }
 }
 @keyframes drift {
   0%, 100% { transform: translate(0, 0) scale(1); }
@@ -126,11 +264,11 @@ h3,
   66% { transform: translate(-4%, 3%) scale(0.95); }
 }
 @keyframes glowpulse {
-  0%, 100% { opacity: 0.45; }
+  0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
 @keyframes fadeUp {
-  from { opacity: 0; transform: translateY(22px); }
+  from { opacity: 0; transform: translateY(1.375rem); }
   to { opacity: 1; transform: none; }
 }
 @keyframes shimmer {
@@ -139,19 +277,38 @@ h3,
 @keyframes spin-slow {
   to { transform: rotate(360deg); }
 }
+/* The rider's wheels and the steam over a cooking pizza. */
+@keyframes wobble {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+/* Bobs along the scene's Z axis. Lives on its own wrapper element: a
+ * keyframe that animates `transform` REPLACES any inline transform on the
+ * same element, so the scrubbed 3D pose and the idle bob must never share
+ * one node. */
+@keyframes hover3d {
+  0%, 100% { transform: translateZ(0); }
+  50% { transform: translateZ(1.375rem); }
+}
+@keyframes steam {
+  0% { opacity: 0; transform: translateY(0) scaleX(1); }
+  35% { opacity: 0.55; }
+  100% { opacity: 0; transform: translateY(-1.625rem) scaleX(1.7); }
+}
 
 .animate-float { animation: floaty 6s ease-in-out infinite; }
-.animate-kenburns { animation: kenburns 26s ease-in-out infinite alternate; }
 .animate-drift { animation: drift 20s ease-in-out infinite; }
 .animate-glow { animation: glowpulse 5s ease-in-out infinite; }
 .animate-fade-up { animation: fadeUp 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .animate-spin-slow { animation: spin-slow 22s linear infinite; }
+.animate-wobble { animation: wobble 0.6s ease-in-out infinite; }
+.animate-hover3d { animation: hover3d 4.5s ease-in-out infinite; }
 
 /* Scroll-reveal: starts hidden; the Reveal component adds .is-visible when
  * the element scrolls into view, easing it up into place. */
 .reveal {
   opacity: 0;
-  transform: translateY(26px);
+  transform: translateY(1.625rem);
   transition:
     opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
     transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -162,42 +319,66 @@ h3,
   transform: none;
 }
 
-/* Lift + warm glow on hover, for cards. */
-.hover-lift {
-  transition:
-    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    box-shadow 0.3s ease;
-}
-.hover-lift:hover {
-  transform: translateY(-6px);
-  box-shadow:
-    0 26px 60px -26px rgba(0, 0, 0, 0.9),
-    0 0 44px -20px rgba(255, 122, 24, 0.55);
+/* Lift + warm glow on hover, for cards. Pointer-only: on a touchscreen a
+ * "hover" sticks after a tap, leaving a card stuck in its lifted state. */
+@media (hover: hover) {
+  .hover-lift {
+    transition:
+      transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.3s ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-0.375rem);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line),
+      0 1.625rem 3.4375rem -1.625rem rgba(0, 0, 0, 0.9),
+      0 0 2.125rem -1.375rem rgba(255, 255, 255, 0.22);
+  }
+
+  /* Glancing light sweep on hover (buttons, badges, cards). */
+  .shine {
+    position: relative;
+    overflow: hidden;
+  }
+  .shine::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 42%,
+      rgba(255, 255, 255, 0.2) 50%,
+      transparent 58%
+    );
+    transform: translateX(-140%);
+    pointer-events: none;
+  }
+  .shine:hover::after {
+    animation: shimmer 0.85s ease;
+  }
 }
 
-/* Glancing light sweep on hover (buttons, badges, cards). */
-.shine {
-  position: relative;
-  overflow: hidden;
+/* Keyboard focus. Visible on every interactive element, and never shown
+ * for mouse clicks (:focus-visible does that for us). */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-flame);
+  outline-offset: 0.125rem;
+  border-radius: 0.5rem;
 }
-.shine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    transparent 42%,
-    rgba(255, 255, 255, 0.22) 50%,
-    transparent 58%
-  );
-  transform: translateX(-140%);
-  pointer-events: none;
+
+/* Custom scrollbar so horizontal card rails don't show a bright OS bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-.shine:hover::after {
-  animation: shimmer 0.85s ease;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {

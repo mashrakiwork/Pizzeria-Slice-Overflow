@@ -2,10 +2,11 @@
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.models.deal import Deal
 from app.schemas.deal import DealOut, DealProduct
@@ -39,7 +40,17 @@ def _serialize(deal: Deal, now: datetime) -> DealOut:
         product=product,
         product_slug=deal.product.slug if deal.product is not None else None,
         category_id=deal.category_id,
+        min_subtotal=float(deal.min_subtotal) if deal.min_subtotal is not None else None,
+        min_quantity=deal.min_quantity,
+        daypart_start_hour=deal.daypart_start_hour,
+        daypart_end_hour=deal.daypart_end_hour,
+        conditions=deals_service.conditions(deal),
     )
+
+
+async def _all_deals(db: AsyncSession) -> list[Deal]:
+    result = await db.execute(select(Deal).order_by(Deal.is_featured.desc(), Deal.ends_at))
+    return list(result.scalars().all())
 
 
 @router.get("", response_model=list[DealOut])
@@ -50,10 +61,33 @@ async def list_deals(
     ),
 ):
     now = datetime.now(UTC)
-    result = await db.execute(select(Deal).order_by(Deal.is_featured.desc(), Deal.ends_at))
-    deals = result.scalars().all()
-
-    serialized = [_serialize(d, now) for d in deals]
+    serialized = [_serialize(d, now) for d in await _all_deals(db)]
     if not include_inactive:
         serialized = [d for d in serialized if d.is_active]
     return serialized
+
+
+@router.post("/refresh", response_model=list[DealOut])
+async def refresh_deals(db: AsyncSession = Depends(get_db)):
+    """Reroll every deal's campaign window so the demo has live offers again.
+
+    Deals expiring on their own is the whole point of the engine, which is also
+    what leaves a long-running demo with an empty offers page. This shifts the
+    existing rows' schedules - it never creates, edits or deletes an offer - and
+    still leaves one upcoming and one just-expired so the page keeps showing
+    that deals really do come and go.
+
+    Public on purpose: it is the button a visitor clicks. Deployments that want
+    a frozen catalogue set DEMO_ACTIONS_ENABLED=false.
+    """
+    if not settings.demo_actions_enabled:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Demo actions are disabled on this deployment"
+        )
+
+    now = datetime.now(UTC)
+    deals = await _all_deals(db)
+    deals_service.reroll_schedule(deals, now)
+    await db.commit()
+
+    return [_serialize(d, now) for d in sorted(deals, key=lambda d: (not d.is_featured, d.ends_at))]

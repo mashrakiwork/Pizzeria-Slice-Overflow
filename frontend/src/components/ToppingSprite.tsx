@@ -181,7 +181,7 @@ function Sauce() {
 // Studio cutouts, keyed off the source photos. `scale` is each cutout's longest
 // edge over the largest topping's (the bacon strip, 348px), so a corn kernel
 // doesn't render as big as a spinach leaf. Sizes are comparable because every
-// sheet was shot at the same framing — eyeball rather than gospel.
+// sheet was shot at the same framing, eyeball rather than gospel.
 const PHOTOS: Partial<Record<SpriteKey, { src: string; scale: number }>> = {
   bacon: { src: '/assets/toppings/bacon.png', scale: 1 },
   chicken: { src: '/assets/toppings/chicken.png', scale: 0.84 },
@@ -238,7 +238,7 @@ export default function ToppingSprite({
 }: {
   sprite: SpriteKey
   size?: number
-  // Picker lists want every icon the same size; the pizza wants real proportions.
+  // Picker lists want every icon the same size. The pizza wants real proportions.
   uniform?: boolean
 }) {
   const photo = PHOTOS[sprite]

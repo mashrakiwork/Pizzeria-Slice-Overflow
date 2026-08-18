@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import PizzaCanvas from '../components/PizzaCanvas'
 import PlacementPicker from '../components/PlacementPicker'
 import ToppingSprite from '../components/ToppingSprite'
+import { ChipButton } from '../components/Chip'
 import DietaryBadges from '../components/DietaryBadges'
 import { ErrorBox, Spinner } from '../components/StateBlocks'
 import { api } from '../lib/api'
@@ -35,7 +36,7 @@ export default function Builder() {
   const [selected, setSelected] = useState<Map<number, Placement>>(new Map())
   const [quantity, setQuantity] = useState(1)
   // Dietary mode. A vegan base pizza forces vegan mode on (it can't take
-  // non-vegan toppings); gluten-free adds a crust surcharge.
+  // non-vegan toppings). Gluten-free adds a crust surcharge.
   const [vegan, setVegan] = useState(false)
   const [glutenFree, setGlutenFree] = useState(false)
   const veganLocked = product?.is_vegan ?? false
@@ -55,8 +56,7 @@ export default function Builder() {
   const disallows = (t: Topping) =>
     (vegan && !t.is_vegan) || (glutenFree && !t.is_gluten_free)
 
-  // Turning on a dietary mode removes any already-selected toppings it forbids —
-  // the "gray out and delete" behaviour for e.g. bacon on a vegan pizza.
+  // Turning on a dietary mode removes any already-selected toppings it forbids, // the "gray out and delete" behaviour for e.g. bacon on a vegan pizza.
   useEffect(() => {
     setSelected((prev) => {
       const next = new Map(prev)
@@ -89,7 +89,7 @@ export default function Builder() {
         <div className="text-6xl">🍕</div>
         <h1 className="mt-4 font-display text-3xl font-bold">Start from a pizza</h1>
         <p className="mt-3 text-muted">Pick a pizza from the menu, then make it yours here.</p>
-        <Link to="/menu" className="btn-primary mt-6 inline-block rounded-full px-6 py-3 font-semibold">
+        <Link to="/menu" className="btn btn-primary mt-6 px-6 py-3">
           Go to the menu
         </Link>
       </div>
@@ -148,14 +148,14 @@ export default function Builder() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <Link to="/menu" className="text-sm text-muted hover:text-cream">
+      <Link to="/menu" className="text-sm font-medium text-muted hover:text-cream">
         ← Back to menu
       </Link>
 
       <div className="mt-4 grid gap-10 lg:grid-cols-2">
         {/* Pizza preview + summary */}
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="warm-radial rounded-3xl border border-line bg-surface p-6">
+          <div className="warm-radial card p-6">
             <PizzaCanvas toppings={canvasToppings} />
           </div>
 
@@ -164,15 +164,17 @@ export default function Builder() {
           <p className="mt-1 text-muted">{product.description}</p>
 
           <div className="mt-5 flex items-center gap-4">
-            <div className="flex items-center gap-3 rounded-full border border-line bg-surface px-3 py-1.5">
+            <div className="flex items-center gap-1 rounded-full bg-raise p-1 ring-1 ring-line">
               <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="text-lg font-bold text-muted hover:text-cream" aria-label="Decrease quantity">−</button>
-              <span className="w-6 text-center font-semibold">{quantity}</span>
+                className="grid h-8 w-8 place-items-center rounded-full text-lg font-bold text-muted transition-colors hover:bg-line hover:text-cream"
+                aria-label="Decrease quantity">−</button>
+              <span className="tabular w-6 text-center font-semibold">{quantity}</span>
               <button type="button" onClick={() => setQuantity((q) => q + 1)}
-                className="text-lg font-bold text-muted hover:text-cream" aria-label="Increase quantity">+</button>
+                className="grid h-8 w-8 place-items-center rounded-full text-lg font-bold text-muted transition-colors hover:bg-line hover:text-cream"
+                aria-label="Increase quantity">+</button>
             </div>
             <button type="button" onClick={addToOrder}
-              className="btn-primary flex-1 rounded-full px-6 py-3 font-semibold">
+              className="btn btn-primary shine flex-1 px-6 py-3">
               Add to order · {formatPrice(total)}
             </button>
           </div>
@@ -190,34 +192,22 @@ export default function Builder() {
           {/* Dietary controls. Turning one on greys out and removes toppings it
               forbids, mirroring what the kitchen can actually make. */}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={vegan}
+            <ChipButton
+              tone="vegan"
+              active={vegan}
               disabled={veganLocked}
               onClick={() => setVegan((v) => !v)}
-              title={veganLocked ? 'This pizza is vegan' : 'Only allow vegan toppings'}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition-colors disabled:opacity-70 ${
-                vegan
-                  ? 'bg-basil/20 text-basil ring-basil/40'
-                  : 'bg-surface text-muted ring-line hover:text-cream'
-              }`}
             >
-              🌱 Vegan{veganLocked ? ' ✓' : ''}
-            </button>
+              🌱 Vegan
+            </ChipButton>
             {gfAvailable && (
-              <button
-                type="button"
-                aria-pressed={glutenFree}
+              <ChipButton
+                tone="gf"
+                active={glutenFree}
                 onClick={() => setGlutenFree((v) => !v)}
-                title={`Gluten-free crust (+${formatPrice(GF_SURCHARGE)})`}
-                className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition-colors ${
-                  glutenFree
-                    ? 'bg-amber/20 text-amber ring-amber/40'
-                    : 'bg-surface text-muted ring-line hover:text-cream'
-                }`}
               >
                 Gluten-free crust +{formatPrice(GF_SURCHARGE)}
-              </button>
+              </ChipButton>
             )}
           </div>
 
@@ -245,14 +235,14 @@ export default function Builder() {
                             blocked
                               ? 'cursor-not-allowed border-line bg-surface text-muted opacity-40 grayscale'
                               : on
-                                ? 'border-orange bg-orange/15 text-cream'
-                                : 'border-line bg-surface text-muted hover:text-cream'
+                                ? 'border-flame bg-flame/15 text-cream'
+                                : 'border-line bg-raise text-muted hover:text-cream'
                           }`}
                         >
                           <ToppingSprite sprite={spriteFor(t.name)} size={22} uniform />
                           {t.name}
                           {blocked ? (
-                            <span className="text-xs font-semibold text-tomato">{reason}</span>
+                            <span className="text-xs font-semibold text-ember">{reason}</span>
                           ) : isDefault ? (
                             <span className="text-xs font-semibold text-basil">Included</span>
                           ) : (
@@ -275,7 +265,7 @@ export default function Builder() {
               <ul className="mt-3 space-y-2">
                 {selectedList.map(({ topping, placement }) => (
                   <li key={topping.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2">
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raise px-3 py-2 ring-1 ring-line">
                     <span className="flex items-center gap-2 text-sm font-medium">
                       <ToppingSprite sprite={spriteFor(topping.name)} size={22} uniform />
                       {topping.name}

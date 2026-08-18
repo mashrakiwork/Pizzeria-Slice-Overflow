@@ -8,7 +8,8 @@ export default function About() {
     <div>
       <section className="relative overflow-hidden">
         <img src={ABOUT_IMG} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-night/75" />
+        <div className="absolute inset-0 bg-ink/80" />
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/40 via-transparent to-ink" />
         <div className="relative mx-auto max-w-3xl px-4 py-24 text-center">
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">Our story</h1>
           <p className="mt-4 text-lg text-muted">
@@ -19,7 +20,7 @@ export default function About() {
 
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-16 text-lg leading-relaxed text-muted">
         <p>
-          SliceOverflow started with a second-hand wood oven and a stubborn idea — that everyone
+          SliceOverflow started with a second-hand wood oven and a stubborn idea, that everyone
           should be able to build the exact pizza they crave, without compromise. No fixed combos,
           no "sorry, we can't do that." Just fresh dough, real ingredients, and your imagination.
         </p>
@@ -28,7 +29,7 @@ export default function About() {
           each pie at 450°C until the crust blisters just right. The topping bar is yours to
           command.
         </p>
-        <blockquote className="border-l-4 border-orange pl-6 font-display text-2xl italic text-cream">
+        <blockquote className="border-l-4 border-flame pl-6 font-display text-2xl italic text-cream">
           "The best pizza is the one you designed yourself."
         </blockquote>
       </div>
@@ -39,9 +40,9 @@ export default function About() {
           {[
             { icon: '🌱', title: 'Fresh, always', text: 'Dough made daily, produce sourced locally.' },
             { icon: '🔥', title: 'Real wood fire', text: 'A proper oven, a proper char, every time.' },
-            { icon: '❤️', title: 'Made for you', text: 'Your pizza, your rules — down to the last olive.' },
+            { icon: '❤️', title: 'Made for you', text: 'Your pizza, your rules, down to the last olive.' },
           ].map((v) => (
-            <div key={v.title} className="rounded-2xl bg-surface p-6 text-center shadow-warm ring-1 ring-line">
+            <div key={v.title} className="card hover-lift p-6 text-center">
               <div className="text-4xl">{v.icon}</div>
               <h3 className="mt-3 font-display text-xl font-bold">{v.title}</h3>
               <p className="mt-2 text-sm text-muted">{v.text}</p>

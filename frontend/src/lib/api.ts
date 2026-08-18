@@ -82,6 +82,8 @@ export const api = {
   toppings: () => request<Topping[]>('GET', '/menu/toppings'),
   deals: (includeInactive = false) =>
     request<Deal[]>('GET', `/deals${includeInactive ? '?include_inactive=true' : ''}`),
+  // Rerolls the campaign windows so a long-running demo still has live offers.
+  refreshDeals: () => request<Deal[]>('POST', '/deals/refresh'),
 
   // Auth
   register: (email: string, password: string, full_name: string) =>
@@ -95,8 +97,13 @@ export const api = {
   me: () => request<User>('GET', '/auth/me'),
 
   // Orders
+  // Orders are addressed by their public number, never the database id.
   createOrder: (payload: CheckoutPayload) =>
     request<CheckoutResponse>('POST', '/orders', payload),
-  confirmOrder: (id: number) => request<Order>('POST', `/orders/${id}/confirm`),
+  confirmOrder: (number: string) => request<Order>('POST', `/orders/${number}/confirm`),
   myOrders: () => request<Order[]>('GET', '/orders'),
+  order: (number: string) => request<Order>('GET', `/orders/${number}`),
+  // Demo-only: skip the wait instead of watching a 30-minute timer.
+  rushOrder: (number: string, target: 'next' | 'delivered' = 'next') =>
+    request<Order>('POST', `/orders/${number}/rush`, { target }),
 }

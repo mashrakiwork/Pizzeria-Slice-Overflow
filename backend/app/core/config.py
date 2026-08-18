@@ -2,7 +2,7 @@
 
 Uses pydantic-settings so every setting is validated and typed. The app runs
 with zero setup out of the box (SQLite dev database) and switches to
-PostgreSQL simply by setting DATABASE_URL — see .env.example.
+PostgreSQL simply by setting DATABASE_URL, see .env.example.
 """
 
 from functools import lru_cache
@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     delivery_fee: float = 2.50
     # Surcharge for a gluten-free crust, added per pizza that opts into it.
     gluten_free_surcharge: float = 2.50
+
+    # --- Demo affordances ---
+    # This is a portfolio demo, so visitors can reroll the deal schedule and
+    # fast-forward their own delivery instead of waiting half an hour. Set
+    # DEMO_ACTIONS_ENABLED=false to serve it as a straight storefront.
+    demo_actions_enabled: bool = True
 
 
 @lru_cache

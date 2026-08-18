@@ -53,7 +53,7 @@ async def test_product_detail_includes_default_toppings(client):
     pepperoni = (await client.get("/api/menu/products/pepperoni")).json()
     assert pepperoni["default_topping_ids"] == [toppings["Mushrooms"]]
 
-    # Margherita is intentionally "clean" — no default toppings.
+    # Margherita is intentionally "clean", no default toppings.
     margherita = (await client.get("/api/menu/products/margherita")).json()
     assert margherita["default_topping_ids"] == []
 

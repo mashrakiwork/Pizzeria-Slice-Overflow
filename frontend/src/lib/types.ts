@@ -24,7 +24,7 @@ export interface Product {
 }
 
 export interface ProductDetail extends Product {
-  /** Toppings this pizza ships with — the builder pre-selects these. */
+  /** Toppings this pizza ships with, the builder pre-selects these. */
   default_topping_ids: number[]
 }
 
@@ -60,6 +60,15 @@ export interface Deal {
   product: DealProduct | null
   product_slug: string | null
   category_id: number | null
+  /** Basket the order must reach before the offer applies, if any. */
+  min_subtotal: number | null
+  /** Matching items the basket needs, for the quantity bundles. */
+  min_quantity: number | null
+  /** Hours of day the offer runs, in UTC, rendered locally by the client. */
+  daypart_start_hour: number | null
+  daypart_end_hour: number | null
+  /** Prerendered summaries of the above, e.g. ["Orders over $40"]. */
+  conditions: string[]
 }
 
 export interface User {
@@ -77,6 +86,7 @@ export interface AuthToken {
 
 export interface OrderItem {
   name: string
+  image_url: string
   unit_price: number
   quantity: number
   line_total: number
@@ -86,10 +96,41 @@ export interface OrderItem {
   deal_label: string | null
 }
 
+export type OrderStage =
+  | 'pending'
+  | 'confirmed'
+  | 'preparing'
+  | 'out_for_delivery'
+  | 'delivered'
+  | 'cancelled'
+
+export interface TrackingStop {
+  key: OrderStage
+  label: string
+  detail: string
+  at: string | null
+  reached: boolean
+  current: boolean
+}
+
+export interface Tracking {
+  stage: OrderStage
+  stops: TrackingStop[]
+  /** The rider's position along the tracker, 0..1 (clamped at the door). */
+  progress: number
+  /** Counts up past the promise, the clock does not stop at 30 minutes. */
+  elapsed_seconds: number
+  eta_at: string | null
+  promised_at: string | null
+  seconds_to_eta: number
+  is_late: boolean
+  late_by_seconds: number
+}
+
 export interface Order {
   id: number
   number: string
-  status: string
+  status: OrderStage
   payment_status: string
   delivery_name: string
   delivery_phone: string
@@ -100,6 +141,8 @@ export interface Order {
   total: number
   created_at: string
   items: OrderItem[]
+  /** Null until payment settles and the kitchen clock starts. */
+  tracking: Tracking | null
 }
 
 export interface CheckoutResponse {

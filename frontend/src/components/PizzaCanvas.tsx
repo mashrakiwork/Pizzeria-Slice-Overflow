@@ -15,7 +15,7 @@ export default function PizzaCanvas({ toppings }: { toppings: PizzaTopping[] }) 
   // One shared layout so pieces from different toppings never stack.
   const layout = layoutToppings(toppings)
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[460px] select-none">
+    <div className="relative mx-auto aspect-square w-full max-w-[28.75rem] select-none">
       {/* Cheese base */}
       <img
         src={BASE_IMG}

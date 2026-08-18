@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 type Mode = 'signin' | 'register' | 'guest'
 
 const inputClass =
-  'w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-cream outline-none placeholder:text-muted focus:border-orange'
+  'w-full rounded-xl bg-raise px-4 py-3 text-cream outline-none ring-1 ring-line transition-colors placeholder:text-muted focus:ring-2 focus:ring-flame'
 
 export default function Login() {
   const [mode, setMode] = useState<Mode>('signin')
@@ -69,7 +69,7 @@ export default function Login() {
       <h1 className="text-center font-display text-3xl font-bold">Welcome back</h1>
       <p className="mt-1 text-center text-muted">Sign in to place your order.</p>
 
-      <div className="mt-8 rounded-2xl border border-line bg-surface p-6">
+      <div className="card mt-8 p-6">
         <div className="mb-6 grid grid-cols-3 gap-1 rounded-full bg-raise p-1">
           {tabs.map((t) => (
             <button
@@ -80,7 +80,9 @@ export default function Login() {
                 setError(null)
               }}
               className={`rounded-full py-2 text-sm font-semibold transition-colors ${
-                mode === t.key ? 'bg-orange text-charcoal' : 'text-muted hover:text-cream'
+                mode === t.key
+                  ? 'bg-gradient-to-br from-flame to-ember text-white shadow-glow'
+                  : 'text-muted hover:text-cream'
               }`}
             >
               {t.label}
@@ -89,7 +91,9 @@ export default function Login() {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-lg bg-tomato/10 px-4 py-2 text-sm text-tomato">{error}</div>
+          <div className="mb-4 rounded-xl bg-ember/10 px-4 py-2.5 text-sm text-ember ring-1 ring-ember/25">
+            {error}
+          </div>
         )}
 
         {mode === 'signin' && (
@@ -99,7 +103,7 @@ export default function Login() {
             <input className={inputClass} type="password" placeholder="Password" value={password}
               onChange={(e) => setPassword(e.target.value)} required />
             <button type="submit" disabled={busy}
-              className="btn-primary w-full rounded-full py-3 font-semibold disabled:opacity-60">
+              className="btn btn-primary w-full py-3">
               {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
@@ -114,7 +118,7 @@ export default function Login() {
             <input className={inputClass} type="password" placeholder="Password (min 8 chars)"
               value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
             <button type="submit" disabled={busy}
-              className="btn-primary w-full rounded-full py-3 font-semibold disabled:opacity-60">
+              className="btn btn-primary w-full py-3">
               {busy ? 'Creating…' : 'Create account'}
             </button>
           </form>
@@ -123,26 +127,26 @@ export default function Login() {
         {mode === 'guest' && (
           <div className="space-y-3">
             <p className="text-sm text-muted">
-              No account needed — we'll text you a one-time code.
+              No account needed, we'll text you a one-time code.
             </p>
             <input className={inputClass} type="tel" placeholder="Phone number" value={phone}
               onChange={(e) => setPhone(e.target.value)} disabled={otpSent} />
             {!otpSent ? (
               <button type="button" onClick={onRequestOtp} disabled={busy || phone.length < 6}
-                className="btn-primary w-full rounded-full py-3 font-semibold disabled:opacity-60">
+                className="btn btn-primary w-full py-3">
                 {busy ? 'Sending…' : 'Send code'}
               </button>
             ) : (
               <>
                 {devCode && (
                   <p className="rounded-lg bg-basil/10 px-4 py-2 text-sm text-basil">
-                    Dev mode — your code is <b>{devCode}</b>
+                    Dev mode, your code is <b>{devCode}</b>
                   </p>
                 )}
                 <input className={inputClass} inputMode="numeric" placeholder="6-digit code"
                   value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} />
                 <button type="button" onClick={onVerifyOtp} disabled={busy || code.length !== 6}
-                  className="btn-primary w-full rounded-full py-3 font-semibold disabled:opacity-60">
+                  className="btn btn-primary w-full py-3">
                   {busy ? 'Verifying…' : 'Verify & continue'}
                 </button>
               </>

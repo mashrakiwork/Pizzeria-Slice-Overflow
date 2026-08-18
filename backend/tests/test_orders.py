@@ -20,7 +20,7 @@ async def mushroom_id(client):
     return await _topping_id(client, "Mushrooms")
 
 
-DELIVERY = {"name": "Alex", "phone": "+972500000000", "address": "12 Basil Street"}
+DELIVERY = {"name": "Test Customer", "phone": "+10000000000", "address": "12 Basil Street"}
 
 
 async def test_default_toppings_are_free_extras_are_charged(client):
@@ -38,10 +38,13 @@ async def test_default_toppings_are_free_extras_are_charged(client):
     assert r.status_code == 201
     order = r.json()["order"]
 
-    # pepperoni 11.90 + mushroom(included 0) + onions 0.80 = 12.70 x2 = 25.40;
-    # cola 2.50; subtotal 27.90; +2.50 delivery = 30.40
+    # pepperoni 11.90 + mushroom(included 0) + onions 0.80 = 12.70 x2 = 25.40,
+    # cola 2.50, so the subtotal is 27.90.
     assert order["subtotal"] == 27.90
-    assert order["total"] == 30.40
+    # Two pizzas also unlock the Pizza Pair bundle, which takes 10% off the
+    # pizza line only. The cola is not a pizza, so it is untouched.
+    assert order["discount"] == 2.54
+    assert order["total"] == 27.90 - 2.54 + 2.50
     item = order["items"][0]
     assert {"name": "Mushrooms", "price": 0.0, "included": True} in item["toppings"]
     assert {"name": "Onions", "price": 0.8, "included": False} in item["toppings"]
@@ -76,7 +79,7 @@ async def test_gluten_free_crust_adds_surcharge(client):
     assert r.status_code == 201
     order = r.json()["order"]
 
-    # 11.90 + 2.50 GF surcharge = 14.40; no deal; +2.50 delivery = 16.90.
+    # 11.90 + 2.50 GF surcharge = 14.40. No deal; +2.50 delivery = 16.90.
     assert order["items"][0]["gluten_free"] is True
     assert order["items"][0]["unit_price"] == 14.40
     assert order["subtotal"] == 14.40
@@ -107,9 +110,10 @@ async def test_gluten_free_rejected_on_incapable_item(client):
 async def test_confirm_marks_order_paid(client):
     headers = await _auth_header(client)
     body = {"items": [{"slug": "margherita", "quantity": 1}], "delivery": DELIVERY}
-    order_id = (await client.post("/api/orders", json=body, headers=headers)).json()["order"]["id"]
+    placed = await client.post("/api/orders", json=body, headers=headers)
+    number = placed.json()["order"]["number"]
 
-    confirm = await client.post(f"/api/orders/{order_id}/confirm", headers=headers)
+    confirm = await client.post(f"/api/orders/{number}/confirm", headers=headers)
     assert confirm.status_code == 200
     assert confirm.json()["payment_status"] == "paid"
     assert confirm.json()["status"] == "confirmed"
@@ -142,9 +146,9 @@ async def test_orders_are_scoped_to_user(client):
     alice = await _auth_header(client, "alice@example.com")
     bob = await _auth_header(client, "bob@example.com")
     body = {"items": [{"slug": "margherita", "quantity": 1}], "delivery": DELIVERY}
-    order_id = (await client.post("/api/orders", json=body, headers=alice)).json()["order"]["id"]
+    number = (await client.post("/api/orders", json=body, headers=alice)).json()["order"]["number"]
 
     # Alice sees her order; Bob cannot.
-    assert (await client.get("/api/orders", headers=alice)).json()[0]["id"] == order_id
+    assert (await client.get("/api/orders", headers=alice)).json()[0]["number"] == number
     assert (await client.get("/api/orders", headers=bob)).json() == []
-    assert (await client.get(f"/api/orders/{order_id}", headers=bob)).status_code == 404
+    assert (await client.get(f"/api/orders/{number}", headers=bob)).status_code == 404
