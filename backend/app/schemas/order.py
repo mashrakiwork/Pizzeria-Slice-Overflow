@@ -24,6 +24,11 @@ class DeliveryIn(BaseModel):
 class CheckoutIn(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1)
     delivery: DeliveryIn
+    #: What the customer wants to be charged in. Anything unsupported falls
+    #: back to the base currency rather than failing the order.
+    currency: str = "USD"
+    #: An optional coupon code. Revalidated server-side, never trusted.
+    coupon_code: str | None = None
 
 
 class RushIn(BaseModel):
@@ -44,6 +49,7 @@ class OrderItemOut(BaseModel):
     gluten_free: bool
     discount: float
     deal_label: str | None
+    deal_percent: int | None
 
 
 class TrackingStop(BaseModel):
@@ -88,7 +94,15 @@ class OrderOut(BaseModel):
     subtotal: float
     discount: float
     delivery_fee: float
+    #: The coupon presented at checkout, if any, and what it took off.
+    coupon_code: str | None
+    coupon_discount: float
     total: float
+    #: Totals above are in the base currency. These describe the actual charge:
+    #: the currency it was taken in, the rate at that moment, and the amount.
+    currency: str
+    fx_rate: float
+    total_charged: float
     created_at: UtcDatetime
     items: list[OrderItemOut]
     tracking: TrackingOut | None = None

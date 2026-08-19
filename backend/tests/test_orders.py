@@ -65,7 +65,8 @@ async def test_active_deal_is_applied_at_checkout(client):
     assert order["total"] == 18.34
     item = order["items"][0]
     assert item["discount"] == 3.96
-    assert "20% off" in item["deal_label"]
+    assert item["deal_label"] == "Active Deal"
+    assert item["deal_percent"] == 20
 
 
 async def test_gluten_free_crust_adds_surcharge(client):

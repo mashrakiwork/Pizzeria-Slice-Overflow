@@ -80,15 +80,21 @@ def test_daypart_window_can_wrap_past_midnight():
 
 
 def test_deal_outside_its_daypart_is_not_active():
-    """A live campaign still goes dark outside its hours."""
-    lunch = _deal(-1, 24, daypart_start_hour=11, daypart_end_hour=15)
+    """A live campaign still goes dark outside its hours.
+
+    The window spans a full day either side of now on purpose: _at_hour picks a
+    fixed hour of *today*, so a campaign starting an hour ago would sit after
+    that hour whenever the suite runs in the afternoon, and the test would pass
+    or fail depending on the time of day rather than on the daypart logic.
+    """
+    lunch = _deal(-24, 24, daypart_start_hour=11, daypart_end_hour=15)
     assert svc.is_active(lunch, _at_hour(12)) is True
     assert svc.is_active(lunch, _at_hour(18)) is False
 
 
 def test_countdown_stops_at_the_end_of_todays_daypart_not_the_campaign():
     """The timer must never promise more time than the customer really has."""
-    lunch = _deal(-1, 24 * 5, daypart_start_hour=11, daypart_end_hour=15)
+    lunch = _deal(-24, 24 * 5, daypart_start_hour=11, daypart_end_hour=15)
     remaining = svc.seconds_remaining(lunch, _at_hour(14))
     assert remaining == 30 * 60  # 14:30 -> 15:00, not five days
 
@@ -107,15 +113,88 @@ def test_minimum_quantity_gates_the_offer():
     assert svc.unlocked_by(deal, Decimal("0"), quantity=2) is True
 
 
-def test_conditions_include_the_quantity_bundle():
-    assert svc.conditions(_deal(-1, 1, min_quantity=3)) == ["3+ items"]
 
 
-def test_conditions_are_rendered_for_display():
-    deal = _deal(-1, 1, min_subtotal=Decimal("45.00"),
-                 daypart_start_hour=11, daypart_end_hour=15)
-    assert svc.conditions(deal) == ["Orders over $45", "11:00-15:00 daily"]
-    assert svc.conditions(_deal(-1, 1)) == []
+# --- one deal per line ----------------------------------------------------
+
+class _Product:
+    """Stand-in for a Product, since selection only reads these two fields."""
+
+    def __init__(self, product_id=1, category_id=1):
+        self.id = product_id
+        self.category_id = category_id
+
+
+def test_overlapping_quantity_tiers_never_combine():
+    """Three pizzas takes the 15% rung, not 10% + 15%.
+
+    The bundles are tiers of one ladder. A basket that satisfies both is not
+    entitled to both, which is the whole reason selection happens per line
+    rather than by summing everything applicable.
+    """
+    pair = _deal(-1, 1, pct=10, category_id=1, min_quantity=2)
+    pair.id = 1
+    trio = _deal(-1, 1, pct=15, category_id=1, min_quantity=3)
+    trio.id = 2
+
+    # Both unlocked by a three-pizza basket.
+    assert svc.unlocked_by(pair, Decimal("45"), quantity=3) is True
+    assert svc.unlocked_by(trio, Decimal("45"), quantity=3) is True
+
+    best = svc.best_deal_for(_Product(), [pair, trio], Decimal("45.00"))
+    assert best is trio
+    assert svc.line_discount(Decimal("45.00"), best.discount_percent) == Decimal("6.75")
+
+
+def test_only_the_satisfied_tier_applies():
+    """Two pizzas cannot reach for the three-pizza rung."""
+    pair = _deal(-1, 1, pct=10, category_id=1, min_quantity=2)
+    pair.id = 1
+    trio = _deal(-1, 1, pct=15, category_id=1, min_quantity=3)
+    trio.id = 2
+    unlocked = [d for d in (pair, trio) if svc.unlocked_by(d, Decimal("30"), quantity=2)]
+
+    assert unlocked == [pair]
+    assert svc.best_deal_for(_Product(), unlocked, Decimal("30.00")) is pair
+
+
+def test_selection_ranks_by_money_saved_not_headline_percent():
+    """"Better" means saves more. With percentages the two agree; the ordering
+    is written in terms of savings so it still holds when they stop agreeing."""
+    small = _deal(-1, 1, pct=25, category_id=1)
+    small.id = 1
+    large = _deal(-1, 1, pct=30, category_id=1)
+    large.id = 2
+
+    best = svc.best_deal_for(_Product(), [small, large], Decimal("40.00"))
+    assert best is large
+    assert svc.line_discount(Decimal("40.00"), best.discount_percent) == Decimal("12.00")
+
+
+def test_selection_is_deterministic_when_two_offers_tie():
+    """Equal offers must not price differently depending on row order."""
+    first = _deal(-1, 1, pct=20, category_id=1)
+    first.id = 7
+    second = _deal(-1, 1, pct=20, category_id=1)
+    second.id = 9
+
+    assert svc.best_deal_for(_Product(), [first, second], Decimal("20.00")) is first
+    assert svc.best_deal_for(_Product(), [second, first], Decimal("20.00")) is first
+
+
+def test_a_product_offer_beats_a_weaker_category_offer_on_that_product():
+    product_deal = _deal(-1, 1, pct=25, product_id=1)
+    product_deal.id = 1
+    category_deal = _deal(-1, 1, pct=15, category_id=1)
+    category_deal.id = 2
+
+    best = svc.best_deal_for(_Product(), [product_deal, category_deal], Decimal("20"))
+    assert best is product_deal
+
+
+def test_an_offer_that_matches_nothing_yields_no_discount():
+    other_category = _deal(-1, 1, pct=50, category_id=99)
+    assert svc.best_deal_for(_Product(category_id=1), [other_category], Decimal("20")) is None
 
 
 # --- rerolling the schedule -----------------------------------------------
@@ -179,11 +258,28 @@ async def test_active_deal_has_countdown_and_discounted_product(client):
     assert deal["product"]["discounted_price"] == 7.92  # 9.90 - 20%
 
 
-async def test_conditions_are_exposed_to_the_client(client):
+async def test_conditions_are_exposed_as_structured_fields(client):
+    """Conditions travel as numbers, not sentences.
+
+    The client phrases them, because "Orders over $40" is wrong twice over on a
+    Hebrew page being browsed in shekels, and the server cannot know either.
+    """
     r = await client.get("/api/deals")
-    gated = next(d for d in r.json() if d["title"] == "Family Night")
+    by_title = {d["title"]: d for d in r.json()}
+
+    gated = by_title["Family Night"]
     assert gated["min_subtotal"] == 40.0
-    assert gated["conditions"] == ["Orders over $40"]
+    assert gated["min_quantity"] is None
+
+    bundle = by_title["Pizza Pair"]
+    assert bundle["min_quantity"] == 2
+    assert bundle["min_subtotal"] is None
+
+    # An unconditional offer reports no conditions at all.
+    plain = by_title["Active Deal"]
+    assert plain["min_subtotal"] is None
+    assert plain["min_quantity"] is None
+    assert plain["daypart_start_hour"] is None
 
 
 async def test_refresh_reschedules_every_deal_around_now(client):
@@ -218,7 +314,7 @@ async def test_gated_deal_does_not_apply_below_the_minimum(client):
 
     assert order["subtotal"] == 39.60
     assert order["discount"] == 7.92  # 20%, not 30%
-    assert "20% off" in order["items"][0]["deal_label"]
+    assert order["items"][0]["deal_percent"] == 20  # not 30
 
 
 async def test_gated_deal_applies_once_the_basket_clears_it(client):

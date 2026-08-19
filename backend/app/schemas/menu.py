@@ -27,6 +27,8 @@ class ProductOut(BaseModel):
     is_customizable: bool
     is_vegan: bool
     is_gluten_free: bool
+    #: One of the kitchen's own recipes, as opposed to the build-your-own base.
+    is_signature: bool
     category_id: int
 
 
@@ -40,6 +42,8 @@ class ToppingOut(BaseModel):
 
     id: int
     name: str
+    #: Language-independent identity, used by the client to pick artwork.
+    slug: str
     kind: ToppingKind
     price: float
     image_url: str

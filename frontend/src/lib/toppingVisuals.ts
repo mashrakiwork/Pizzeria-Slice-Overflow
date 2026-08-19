@@ -2,14 +2,16 @@
 
 export type Placement = 'whole' | 'left' | 'right' | 'tl' | 'tr' | 'bl' | 'br'
 
+// Labels are translation keys. The glyph carries the meaning, the tooltip
+// spells it out, and the tooltip has to be readable in either language.
 export const PLACEMENTS: { key: Placement; label: string }[] = [
-  { key: 'whole', label: 'Whole' },
-  { key: 'left', label: 'Left ½' },
-  { key: 'right', label: 'Right ½' },
-  { key: 'tl', label: 'Top-left ¼' },
-  { key: 'tr', label: 'Top-right ¼' },
-  { key: 'bl', label: 'Bottom-left ¼' },
-  { key: 'br', label: 'Bottom-right ¼' },
+  { key: 'whole', label: 'builder.placeWhole' },
+  { key: 'left', label: 'builder.placeLeft' },
+  { key: 'right', label: 'builder.placeRight' },
+  { key: 'tl', label: 'builder.placeTopLeft' },
+  { key: 'tr', label: 'builder.placeTopRight' },
+  { key: 'bl', label: 'builder.placeBottomLeft' },
+  { key: 'br', label: 'builder.placeBottomRight' },
 ]
 
 export interface Pos {
@@ -64,6 +66,8 @@ function diskPoints(n: number): Pos[] {
 export interface ToppingLayout {
   id: number
   name: string
+  /** Identity, for picking artwork. Never the display name. */
+  slug: string
   positions: Pos[]
 }
 
@@ -77,7 +81,7 @@ export interface ToppingLayout {
 // and edges of the region evenly, instead of clumping in one arc the way plain
 // radius/index sampling does.
 export function layoutToppings(
-  toppings: { id: number; name: string; placement: Placement }[],
+  toppings: { id: number; name: string; slug: string; placement: Placement }[],
 ): ToppingLayout[] {
   const pool = diskPoints(120)
   const used = new Array(pool.length).fill(false)
@@ -122,7 +126,7 @@ export function layoutToppings(
       used[i] = true
       positions.push(pool[i])
     }
-    return { id: t.id, name: t.name, positions }
+    return { id: t.id, name: t.name, slug: t.slug, positions }
   })
 }
 
@@ -150,27 +154,37 @@ export type SpriteKey =
   | 'cheese'
   | 'sauce'
 
-export function spriteFor(name: string): SpriteKey {
-  const map: Record<string, SpriteKey> = {
-    Pepperoni: 'pepperoni',
-    Salami: 'salami',
-    Ham: 'ham',
-    Bacon: 'bacon',
-    'Grilled Chicken': 'chicken',
-    Mushrooms: 'mushroom',
-    Onions: 'onion',
-    'Bell Peppers': 'pepper',
-    'Black Olives': 'olive',
-    'Cherry Tomatoes': 'tomato',
-    Jalapeños: 'jalapeno',
-    'Sweet Corn': 'corn',
-    'Fresh Basil': 'spinach',
-    'Extra Mozzarella': 'mozzarella',
-    Parmesan: 'parmesan',
-    Feta: 'feta',
-    Gorgonzola: 'gorgonzola',
-    'BBQ Sauce': 'bbq',
-    'Garlic Sauce': 'garlic',
-  }
-  return map[name] ?? 'cheese'
+/**
+ * The artwork for a topping, keyed on its slug.
+ *
+ * Slug, not display name. Keying this on the name worked only while the menu
+ * was English: served in Hebrew every lookup missed, fell through to the
+ * default, and the pizza rendered as a plate of identical cheese blobs. A
+ * topping's identity and the text shown for it are different things, and only
+ * one of them is safe to build behaviour on.
+ */
+const SPRITES: Record<string, SpriteKey> = {
+  pepperoni: 'pepperoni',
+  salami: 'salami',
+  ham: 'ham',
+  bacon: 'bacon',
+  'grilled-chicken': 'chicken',
+  mushrooms: 'mushroom',
+  onions: 'onion',
+  'bell-peppers': 'pepper',
+  'black-olives': 'olive',
+  'cherry-tomatoes': 'tomato',
+  jalapenos: 'jalapeno',
+  'sweet-corn': 'corn',
+  'fresh-basil': 'spinach',
+  'extra-mozzarella': 'mozzarella',
+  parmesan: 'parmesan',
+  feta: 'feta',
+  gorgonzola: 'gorgonzola',
+  'bbq-sauce': 'bbq',
+  'garlic-sauce': 'garlic',
+}
+
+export function spriteFor(slug: string): SpriteKey {
+  return SPRITES[slug] ?? 'cheese'
 }

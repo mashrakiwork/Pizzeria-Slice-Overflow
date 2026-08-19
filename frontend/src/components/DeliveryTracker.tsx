@@ -1,4 +1,6 @@
 import { CheckIcon, ScooterIcon } from './Icons'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '../lib/i18n'
 import { formatTime } from '../lib/format'
 import type { LiveTracking } from '../lib/useLiveTracking'
 
@@ -11,6 +13,8 @@ import type { LiveTracking } from '../lib/useLiveTracking'
  * is still counting.
  */
 export default function DeliveryTracker({ live }: { live: LiveTracking }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
   const pct = live.progress * 100
 
   return (
@@ -35,7 +39,7 @@ export default function DeliveryTracker({ live }: { live: LiveTracking }) {
         {/* Road surface + the distance already covered. */}
         <div className="absolute inset-x-0 bottom-4 h-1.5 rounded-full bg-raise" />
         <div
-          className="absolute bottom-4 left-0 h-1.5 rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear"
+          className="absolute bottom-4 start-0 h-1.5 rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear"
           style={{ width: `${pct}%` }}
         />
 
@@ -79,16 +83,21 @@ export default function DeliveryTracker({ live }: { live: LiveTracking }) {
                     stop.reached ? 'text-cream' : 'text-muted'
                   }`}
                 >
-                  {stop.label}
+                  {t(`tracking.stops.${stop.key}`)}
                 </span>
                 {stop.at && (
                   <span className="tabular text-xs text-muted">
-                    {stop.reached ? '' : 'est. '}
-                    {formatTime(stop.at)}
+                    {stop.reached
+                      ? formatTime(stop.at, locale)
+                      : t('tracking.estimated', { time: formatTime(stop.at, locale) })}
                   </span>
                 )}
               </div>
-              {stop.current && <p className="mt-0.5 text-xs text-muted">{stop.detail}</p>}
+              {stop.current && (
+                <p className="mt-0.5 text-xs text-muted">
+                  {t(`tracking.stops.${stop.key}Detail`)}
+                </p>
+              )}
             </div>
           </li>
         ))}

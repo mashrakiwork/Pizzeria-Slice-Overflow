@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import SocialSignIn from '../components/SocialSignIn'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
@@ -9,6 +11,9 @@ const inputClass =
   'w-full rounded-xl bg-raise px-4 py-3 text-cream outline-none ring-1 ring-line transition-colors placeholder:text-muted focus:ring-2 focus:ring-flame'
 
 export default function Login() {
+  // Aliased to `tr`: the mode tabs already bind `t` as their map variable, and
+  // shadowing the translator inside that loop is a silent breakage.
+  const { t: tr } = useTranslation()
   const [mode, setMode] = useState<Mode>('signin')
   const { login, register, verifyOtp } = useAuth()
   const navigate = useNavigate()
@@ -59,15 +64,15 @@ export default function Login() {
   })
 
   const tabs: { key: Mode; label: string }[] = [
-    { key: 'signin', label: 'Sign in' },
-    { key: 'register', label: 'Register' },
-    { key: 'guest', label: 'Guest' },
+    { key: 'signin', label: tr('auth.signIn') },
+    { key: 'register', label: tr('auth.register') },
+    { key: 'guest', label: tr('nav.guest') },
   ]
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
-      <h1 className="text-center font-display text-3xl font-bold">Welcome back</h1>
-      <p className="mt-1 text-center text-muted">Sign in to place your order.</p>
+      <h1 className="text-center font-display text-3xl font-bold">{tr('auth.welcome')}</h1>
+      <p className="mt-1 text-center text-muted">{tr('auth.welcomeHint')}</p>
 
       <div className="card mt-8 p-6">
         <div className="mb-6 grid grid-cols-3 gap-1 rounded-full bg-raise p-1">
@@ -98,56 +103,59 @@ export default function Login() {
 
         {mode === 'signin' && (
           <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), onSignin())}>
-            <input className={inputClass} type="email" placeholder="Email" value={email}
+            <input className={inputClass} type="email" placeholder={tr('auth.email')} value={email}
               onChange={(e) => setEmail(e.target.value)} required />
-            <input className={inputClass} type="password" placeholder="Password" value={password}
+            <input className={inputClass} type="password" placeholder={tr('auth.password')} value={password}
               onChange={(e) => setPassword(e.target.value)} required />
             <button type="submit" disabled={busy}
               className="btn btn-primary w-full py-3">
-              {busy ? 'Signing in…' : 'Sign in'}
+              {busy ? tr('auth.signingIn') : tr('auth.signIn')}
             </button>
           </form>
         )}
 
         {mode === 'register' && (
           <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), onRegister())}>
-            <input className={inputClass} placeholder="Full name" value={fullName}
+            <input className={inputClass} placeholder={tr('checkout.name')} value={fullName}
               onChange={(e) => setFullName(e.target.value)} />
-            <input className={inputClass} type="email" placeholder="Email" value={email}
+            <input className={inputClass} type="email" placeholder={tr('auth.email')} value={email}
               onChange={(e) => setEmail(e.target.value)} required />
-            <input className={inputClass} type="password" placeholder="Password (min 8 chars)"
+            <input className={inputClass} type="password" placeholder={tr('auth.passwordHint')}
               value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
             <button type="submit" disabled={busy}
               className="btn btn-primary w-full py-3">
-              {busy ? 'Creating…' : 'Create account'}
+              {busy ? tr('auth.creating') : tr('auth.signUp')}
             </button>
           </form>
         )}
 
+        {/* Social sign-in sits under the password forms, not the guest tab:
+          * it is an alternative to typing a password, and the guest flow is an
+          * alternative to having an account at all. */}
+        {mode !== 'guest' && <SocialSignIn onDone={() => navigate(next)} />}
+
         {mode === 'guest' && (
           <div className="space-y-3">
-            <p className="text-sm text-muted">
-              No account needed, we'll text you a one-time code.
-            </p>
-            <input className={inputClass} type="tel" placeholder="Phone number" value={phone}
+            <p className="text-sm text-muted">{tr('auth.guestHint')}</p>
+            <input className={inputClass} type="tel" placeholder={tr('auth.phone')} value={phone}
               onChange={(e) => setPhone(e.target.value)} disabled={otpSent} />
             {!otpSent ? (
               <button type="button" onClick={onRequestOtp} disabled={busy || phone.length < 6}
                 className="btn btn-primary w-full py-3">
-                {busy ? 'Sending…' : 'Send code'}
+                {busy ? tr('auth.sending') : tr('auth.sendCode')}
               </button>
             ) : (
               <>
                 {devCode && (
                   <p className="rounded-lg bg-basil/10 px-4 py-2 text-sm text-basil">
-                    Dev mode, your code is <b>{devCode}</b>
+                    {tr('auth.devCode')} <b>{devCode}</b>
                   </p>
                 )}
-                <input className={inputClass} inputMode="numeric" placeholder="6-digit code"
+                <input className={inputClass} inputMode="numeric" placeholder={tr('auth.code')}
                   value={code} onChange={(e) => setCode(e.target.value)} maxLength={6} />
                 <button type="button" onClick={onVerifyOtp} disabled={busy || code.length !== 6}
                   className="btn btn-primary w-full py-3">
-                  {busy ? 'Verifying…' : 'Verify & continue'}
+                  {busy ? tr('auth.verifying') : tr('auth.verify')}
                 </button>
               </>
             )}

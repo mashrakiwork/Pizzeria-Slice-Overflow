@@ -2,6 +2,11 @@
 
 Prices are always recomputed from the database - the client's cart is treated as
 a request, never as a source of truth for money.
+
+Line items snapshot the item's name, its toppings and the deal that was applied,
+in the language the order was placed in. That is what a receipt is: a record of
+what the customer was shown when they agreed to pay, not a live view that
+re-renders if the menu is renamed or the reader switches language later.
 """
 
 from datetime import UTC, datetime
@@ -11,19 +16,24 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.i18n import DEFAULT_LANGUAGE, translated
 from app.models.deal import Deal
 from app.models.order import Order, OrderItem
 from app.models.product import Product
 from app.models.topping import Topping
 from app.schemas.order import CheckoutIn
+from app.services import coupons as coupons_service
 from app.services import deals as deals_service
+from app.services import fx
 
 
 class CheckoutError(ValueError):
     """Raised when a checkout request references invalid/unavailable items."""
 
 
-async def build_order(db: AsyncSession, user_id: int, payload: CheckoutIn) -> Order:
+async def build_order(
+    db: AsyncSession, user_id: int, payload: CheckoutIn, lang: str = DEFAULT_LANGUAGE
+) -> Order:
     slugs = [item.slug for item in payload.items]
     products = {
         p.slug: p
@@ -81,7 +91,11 @@ async def build_order(db: AsyncSession, user_id: int, payload: CheckoutIn) -> Or
             included = tid in default_ids
             charge = Decimal("0.00") if included else topping.price
             chosen.append(
-                {"name": topping.name, "price": float(charge), "included": included}
+                {
+                    "name": translated(topping, "name", lang),
+                    "price": float(charge),
+                    "included": included,
+                }
             )
             toppings_price += charge
 
@@ -101,7 +115,7 @@ async def build_order(db: AsyncSession, user_id: int, payload: CheckoutIn) -> Or
                 product,
                 OrderItem(
                     product_id=product.id,
-                    name=product.name,
+                    name=translated(product, "name", lang),
                     image_url=product.image_url,
                     unit_price=unit_price,
                     quantity=item.quantity,
@@ -134,16 +148,46 @@ async def build_order(db: AsyncSession, user_id: int, payload: CheckoutIn) -> Or
 
     total_discount = Decimal("0.00")
     for product, order_item in priced:
-        deal = deals_service.best_deal_for(product, unlocked)
+        deal = deals_service.best_deal_for(product, unlocked, order_item.line_total)
         if deal is None:
             continue
         order_item.discount = deals_service.line_discount(
             order_item.line_total, deal.discount_percent
         )
-        order_item.deal_label = f"{deal.discount_percent}% off - {deal.title}"
+        order_item.deal_label = translated(deal, "title", lang)
+        order_item.deal_percent = deal.discount_percent
         total_discount += order_item.discount
 
+    # Third pass: at most one coupon, applied to what the deals left behind.
+    #
+    # Ordering matters and is not arbitrary. Taking a percentage coupon off the
+    # *pre-deal* subtotal on a basket that already discounted every line hands
+    # out more than either offer promised, and a deep enough pair can drive the
+    # line negative. Discounting the remainder composes predictably no matter
+    # how generous either mechanism gets. See services/coupons.py.
+    coupon_code: str | None = None
+    coupon_discount = Decimal("0.00")
+    if payload.coupon_code:
+        coupon = await coupons_service.find(db, payload.coupon_code)
+        try:
+            valid = coupons_service.check(coupon, subtotal)
+        except coupons_service.CouponError as exc:
+            raise CheckoutError(f"coupon:{exc.reason}") from exc
+        remaining = max(Decimal("0.00"), subtotal - total_discount)
+        coupon_discount = coupons_service.discount_for(valid, remaining)
+        coupon_code = valid.code
+        coupons_service.redeem(valid)
+
     delivery_fee = Decimal(str(settings.delivery_fee))
+    total = subtotal - total_discount - coupon_discount + delivery_fee
+
+    # Money is priced in the base currency and converted exactly once, here.
+    # The client also converts, for display, but its numbers are advisory: a
+    # rate that moves between browsing and paying must not change what the
+    # basket costs, and only the server's figure is ever charged.
+    currency = fx.normalize(payload.currency)
+    rate = (await fx.get_rates()).rate_for(currency)
+
     return Order(
         user_id=user_id,
         delivery_name=payload.delivery.name,
@@ -151,7 +195,12 @@ async def build_order(db: AsyncSession, user_id: int, payload: CheckoutIn) -> Or
         delivery_address=payload.delivery.address,
         subtotal=subtotal,
         discount=total_discount,
+        coupon_code=coupon_code,
+        coupon_discount=coupon_discount,
         delivery_fee=delivery_fee,
-        total=subtotal - total_discount + delivery_fee,
+        total=total,
+        currency=currency,
+        fx_rate=rate,
+        total_charged=fx.convert(total, rate),
         items=[item for _, item in priced],
     )

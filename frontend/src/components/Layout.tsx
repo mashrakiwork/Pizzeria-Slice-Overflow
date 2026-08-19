@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import BottomTabs from './BottomTabs'
+import ErrorBoundary from './ErrorBoundary'
 import Footer from './Footer'
 import Navbar from './Navbar'
 
@@ -21,7 +22,12 @@ export default function Layout() {
        * pages that want a solid background paint their own. */}
       <Navbar />
       <main className="-mt-[var(--header-h)] flex-1 pt-[var(--header-h)]">
-        <Outlet />
+        {/* Around the page, not around the Layout: an error on one screen
+          * should leave the header, footer and navigation usable so the
+          * visitor can go somewhere else instead of reloading. */}
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <Footer />
       {/* Clears the fixed mobile tab bar so the footer is never underneath it. */}

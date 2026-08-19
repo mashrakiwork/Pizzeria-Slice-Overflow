@@ -3,6 +3,7 @@ which Alembic autogenerate and create_all rely on.
 """
 
 from app.models.category import Category
+from app.models.coupon import Coupon, CouponKind
 from app.models.deal import Deal
 from app.models.order import Order, OrderItem, OrderStatus, PaymentStatus
 from app.models.otp import PhoneOtp
@@ -12,6 +13,8 @@ from app.models.user import User
 
 __all__ = [
     "Category",
+    "Coupon",
+    "CouponKind",
     "Deal",
     "Order",
     "OrderItem",

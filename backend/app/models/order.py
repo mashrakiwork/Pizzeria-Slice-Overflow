@@ -95,6 +95,22 @@ class Order(Base, TimestampMixin):
     delivery_fee: Mapped[Decimal] = mapped_column(Numeric(8, 2))
     total: Mapped[Decimal] = mapped_column(Numeric(8, 2))
 
+    # --- Currency ----------------------------------------------------------
+    # The totals above are always in the base currency, so reporting never has
+    # to care what the customer picked. These three record the charge itself:
+    # which currency it was taken in, the rate at that moment, and the amount.
+    # The rate is pinned per order rather than looked up on read, because
+    # recomputing a March total at August's rate silently rewrites history.
+    # The coupon presented at checkout, if any, and what it took off. Stored
+    # as a snapshot: the code may later expire or be withdrawn, and a past
+    # order's arithmetic still has to add up.
+    coupon_code: Mapped[str | None] = mapped_column(String(32), default=None)
+    coupon_discount: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=Decimal("0.00"))
+
+    currency: Mapped[str] = mapped_column(String(3), default="USD")
+    fx_rate: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal("1"))
+    total_charged: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order",
         cascade="all, delete-orphan",
@@ -121,8 +137,12 @@ class OrderItem(Base):
     # already baked into unit_price).
     gluten_free: Mapped[bool] = mapped_column(default=False)
     # Deal applied to this line, if any (snapshot for the order history).
+    # The percentage is stored beside the title rather than baked into a
+    # sentence, so the receipt can be rendered in whatever language the reader
+    # is using instead of the one the phrase happened to be written in.
     discount: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=Decimal("0.00"))
     deal_label: Mapped[str | None] = mapped_column(String(120), default=None)
+    deal_percent: Mapped[int | None] = mapped_column(default=None)
     # Image for the item as ordered, so order history renders without a join
     # back to a product that may since have been renamed or removed.
     image_url: Mapped[str] = mapped_column(String(500), default="")

@@ -5,22 +5,28 @@ import { ChevronIcon, ClockIcon } from '../components/Icons'
 import { ErrorBox, Spinner } from '../components/StateBlocks'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatClock, formatPrice, formatTime } from '../lib/format'
+import { formatClock, formatDateTime, formatTime } from '../lib/format'
+import { useTranslation } from 'react-i18next'
+import { useLocale } from '../lib/i18n'
+import { useMoney } from '../lib/money'
 import type { Order } from '../lib/types'
 import { useLiveTracking } from '../lib/useLiveTracking'
 
 function SignInWall() {
+  const { t } = useTranslation()
   return (
     <div className="mx-auto max-w-md px-4 py-24 text-center">
-      <h1 className="font-display text-2xl font-bold">Sign in to track your order</h1>
+      <h1 className="font-display text-2xl font-bold">{t('tracking.signInRequired')}</h1>
       <Link to="/login?next=/orders" className="btn btn-primary mt-6 px-6 py-3">
-        Sign in
+        {t('auth.signIn')}
       </Link>
     </div>
   )
 }
 
 export default function OrderTracking() {
+  const { t } = useTranslation()
+  const locale = useLocale()
   const { number = '' } = useParams()
   const { user, loading: authLoading } = useAuth()
 
@@ -72,14 +78,14 @@ export default function OrderTracking() {
         className="inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-cream"
       >
         <ChevronIcon size={16} className="rotate-180" />
-        All orders
+        {t('tracking.allOrders')}
       </Link>
 
       <h1 className="mt-3 font-display text-3xl font-bold">
         Order <span className="tabular text-flame">#{order.number}</span>
       </h1>
       <p className="mt-1 text-sm text-muted">
-        Placed {new Date(order.created_at).toLocaleString()}
+        {t('tracking.placedAt', { time: formatDateTime(order.created_at, locale) })}
       </p>
 
       {live ? (
@@ -99,7 +105,7 @@ export default function OrderTracking() {
         </>
       ) : (
         <div className="card mt-6 p-6 text-center text-muted">
-          <p>This order hasn't been paid for yet, so the kitchen clock hasn't started.</p>
+          <p>{t('tracking.unpaid')}</p>
         </div>
       )}
 
@@ -116,13 +122,19 @@ function Headline({
   live: ReturnType<typeof useLiveTracking> & object
   promisedAt: string | null
 }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
   if (live.delivered) {
     return (
       <div className="bg-basil/10 px-5 py-6 text-center sm:px-7">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-basil">Delivered</p>
-        <p className="mt-2 font-display text-4xl font-extrabold text-cream">Enjoy 🍕</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-basil">
+          {t('tracking.stops.delivered')}
+        </p>
+        <p className="mt-2 font-display text-4xl font-extrabold text-cream">
+          {t('tracking.enjoy')} 🍕
+        </p>
         <p className="tabular mt-2 text-sm text-muted">
-          Door to door in {formatClock(live.elapsedSeconds)}
+          {t('tracking.doorToDoor', { time: formatClock(live.elapsedSeconds) })}
         </p>
       </div>
     )
@@ -136,18 +148,19 @@ function Headline({
           late ? 'text-ember' : 'text-flame'
         }`}
       >
-        {late ? 'Running late, sorry!' : 'Arriving in'}
+        {late ? t('tracking.late') : t('tracking.arrivingIn')}
       </p>
       <p className="tabular mt-2 font-display text-5xl font-extrabold text-cream">
         {formatClock(live.secondsToEta)}
       </p>
       <p className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-muted">
         <span className="tabular inline-flex items-center gap-1.5">
-          <ClockIcon size={14} /> {formatClock(live.elapsedSeconds)} elapsed
+          <ClockIcon size={14} />{' '}
+          {t('tracking.elapsedValue', { time: formatClock(live.elapsedSeconds) })}
         </span>
         {promisedAt && (
           <span className="tabular">
-            {late ? 'Promised by' : 'Promised by'} {formatTime(promisedAt)}
+            {t('tracking.promisedBy', { time: formatTime(promisedAt, locale) })}
           </span>
         )}
       </p>
@@ -165,13 +178,14 @@ function DemoControls({
   rushing: boolean
   onRush: (target: 'next' | 'delivered') => void
 }) {
+  const { t } = useTranslation()
   if (delivered) return null
   return (
     <div className="mt-4 rounded-2xl border border-dashed border-line px-4 py-4 text-center">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Demo controls</p>
-      <p className="mt-1 text-sm text-muted">
-        The kitchen is simulated. Skip the wait instead of sitting through it.
+      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted">
+        {t('tracking.demoControls')}
       </p>
+      <p className="mt-1 text-sm text-muted">{t('tracking.rushHint')}</p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <button
           type="button"
@@ -179,7 +193,7 @@ function DemoControls({
           onClick={() => onRush('next')}
           className="btn btn-secondary px-5 py-2.5 text-sm"
         >
-          Skip ahead
+          {t('tracking.rush')}
         </button>
         <button
           type="button"
@@ -187,7 +201,7 @@ function DemoControls({
           onClick={() => onRush('delivered')}
           className="btn btn-primary px-5 py-2.5 text-sm"
         >
-          Deliver now
+          {t('tracking.deliverNow')}
         </button>
       </div>
     </div>
@@ -195,9 +209,11 @@ function DemoControls({
 }
 
 function OrderSummary({ order }: { order: Order }) {
+  const { t } = useTranslation()
+  const { format, formatSigned, formatIn } = useMoney()
   return (
     <section className="card mt-4 p-5 sm:p-6">
-      <h2 className="font-display text-lg font-bold">Your order</h2>
+      <h2 className="font-display text-lg font-bold">{t('tracking.yourOrder')}</h2>
 
       <ul className="mt-4 space-y-3">
         {order.items.map((it, i) => (
@@ -212,8 +228,10 @@ function OrderSummary({ order }: { order: Order }) {
             )}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-cream">
-                {it.quantity}× {it.name}
-                {it.gluten_free && <span className="text-muted"> · GF crust</span>}
+                <bdi>{it.quantity}×</bdi> {it.name}
+                {it.gluten_free && (
+                  <span className="text-muted"> · {t('cart.glutenFree')}</span>
+                )}
               </p>
               {it.toppings.length > 0 && (
                 <p className="mt-0.5 text-xs text-muted line-clamp-2">
@@ -225,26 +243,36 @@ function OrderSummary({ order }: { order: Order }) {
               )}
             </div>
             <span className="tabular text-sm font-semibold">
-              {formatPrice(it.line_total - it.discount)}
+              {format(it.line_total - it.discount)}
             </span>
           </li>
         ))}
       </ul>
 
       <dl className="tabular mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
-        <Row label="Subtotal" value={formatPrice(order.subtotal)} />
+        <Row label={t('cart.subtotal')} value={format(order.subtotal)} />
         {order.discount > 0 && (
-          <Row label="Deal savings" value={`−${formatPrice(order.discount)}`} tone="basil" />
+          <Row label={t('cart.discount')} value={formatSigned(-order.discount)} tone="basil" />
         )}
-        <Row label="Delivery" value={formatPrice(order.delivery_fee)} />
+        <Row label={t('cart.deliveryFee')} value={format(order.delivery_fee)} />
         <div className="mt-1 flex justify-between border-t border-line pt-3 text-base font-bold">
-          <dt>Total</dt>
-          <dd className="text-flame">{formatPrice(order.total)}</dd>
+          <dt>{t('cart.total')}</dt>
+          <dd className="text-flame">{format(order.total)}</dd>
         </div>
+        {/* What actually left the customer's account. Shown only when it
+          * differs from the base currency, since otherwise it just repeats
+          * the line above. The order carries its own rate, so this stays
+          * correct even after the rate moves. */}
+        {order.currency !== 'USD' && (
+          <div className="flex justify-between pt-1 text-xs text-muted">
+            <dt>{t('tracking.charged')}</dt>
+            <dd>{formatIn(order.total_charged, order.currency)}</dd>
+          </div>
+        )}
       </dl>
 
       <div className="mt-5 border-t border-line pt-4 text-sm">
-        <p className="font-semibold text-cream">Delivering to</p>
+        <p className="font-semibold text-cream">{t('tracking.deliveringTo')}</p>
         <p className="mt-1 text-muted">{order.delivery_name}</p>
         <p className="text-muted">{order.delivery_address}</p>
         <p className="text-muted">{order.delivery_phone}</p>

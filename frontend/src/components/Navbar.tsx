@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useCart } from '../lib/cart'
 import { BurgerIcon, CartIcon, CloseIcon, UserIcon } from './Icons'
+import LocalePicker from './LocalePicker'
 import Logo from './Logo'
 
 // Desktop and mobile get genuinely different navigation rather than the same
@@ -13,26 +15,31 @@ import Logo from './Logo'
 // Pixels of scroll over which the header fades from transparent to solid.
 const SOLID_AFTER = 120
 
+// Labels are translation keys, not text: the nav is the one place every page
+// renders, so a hardcoded string here is visible on every screen of the site.
 const ALL_LINKS = [
-  { to: '/menu', label: 'Menu' },
-  { to: '/deals', label: 'Deals' },
-  { to: '/about', label: 'About' },
-  { to: '/support', label: 'Support' },
+  { to: '/menu', key: 'nav.menu' },
+  { to: '/deals', key: 'nav.deals' },
+  { to: '/about', key: 'nav.about' },
+  { to: '/support', key: 'nav.support' },
 ]
 
 function AccountMenu() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const [open, setOpen] = useState(false)
 
   if (!user) {
     return (
       <Link to="/login" className="btn btn-secondary px-4 py-2 text-sm">
-        Sign in
+        {t('nav.signIn')}
       </Link>
     )
   }
 
-  const label = user.is_guest ? 'Guest' : user.full_name || user.email?.split('@')[0] || 'Account'
+  const label = user.is_guest
+    ? t('nav.guest')
+    : user.full_name || user.email?.split('@')[0] || t('nav.account')
 
   return (
     <div className="relative">
@@ -51,7 +58,7 @@ function AccountMenu() {
       {open && (
         <div
           role="menu"
-          className="card absolute right-0 z-50 mt-2 w-48 overflow-hidden p-1"
+          className="card absolute end-0 z-50 mt-2 w-48 overflow-hidden p-1"
           onMouseLeave={() => setOpen(false)}
         >
           <Link
@@ -59,7 +66,7 @@ function AccountMenu() {
             onClick={() => setOpen(false)}
             className="block rounded-lg px-3 py-2 text-sm text-cream hover:bg-raise"
           >
-            My orders
+            {t('nav.orders')}
           </Link>
           <button
             type="button"
@@ -67,9 +74,9 @@ function AccountMenu() {
               logout()
               setOpen(false)
             }}
-            className="block w-full rounded-lg px-3 py-2 text-left text-sm text-ember hover:bg-raise"
+            className="block w-full rounded-lg px-3 py-2 text-start text-sm text-ember hover:bg-raise"
           >
-            Sign out
+            {t('nav.signOut')}
           </button>
         </div>
       )}
@@ -78,6 +85,7 @@ function AccountMenu() {
 }
 
 export default function Navbar() {
+  const { t } = useTranslation()
   const { count } = useCart()
   const [open, setOpen] = useState(false)
   const location = useLocation()
@@ -126,12 +134,37 @@ export default function Navbar() {
   return (
     <>
       <header ref={headerRef} className="site-header sticky top-0 z-40">
-        <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" aria-label="SliceOverflow home">
+        {/* A three-column grid, not justify-between.
+          *
+          * With justify-between the middle group is centred between its
+          * neighbours, not on the page, so the wider side (the cart, account
+          * and locale controls) shoved the links off-centre by half the
+          * difference. Equal 1fr gutters make the centre column the page
+          * centre no matter what the sides weigh. */}
+        <nav
+          // dir="ltr" pins the bar's physical layout: brand on the left, cart
+          // and menu button on the right, in every language.
+          //
+          // Mirroring the whole interface is the usual rule for right-to-left,
+          // and page *content* here still mirrors. Chrome is the exception on
+          // purpose: the cart and the menu button are targets people reach for
+          // from muscle memory, and moving them to the opposite corner because
+          // the reader switched language costs more than the mirroring gains.
+          // The labels inside still render right-to-left, since bidi resolves
+          // direction per text run rather than per container.
+          dir="ltr"
+          // Columns are assigned explicitly rather than left to auto-placement.
+          // The link row is display:none below md, and a display:none grid item
+          // is not placed in the grid at all, so the actions flowed into the
+          // middle column and the cart ended up beside the logo instead of at
+          // the right edge.
+          className="mx-auto grid max-w-shell grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3"
+        >
+          <Link to="/" aria-label={t('nav.homeAria')} className="col-start-1 justify-self-start">
             <Logo />
           </Link>
 
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="col-start-2 hidden items-center gap-1 md:flex">
             {ALL_LINKS.map((l) => (
               <NavLink
                 key={l.to}
@@ -142,12 +175,18 @@ export default function Navbar() {
                   }`
                 }
               >
-                {l.label}
+                {t(l.key)}
               </NavLink>
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="col-start-3 flex items-center gap-2 justify-self-end">
+            {/* Language and currency. Desktop only: on a phone they live in the
+              * drawer, where there is room to show both without shrinking the
+              * cart button into a target nobody can hit. */}
+            <div className="hidden md:block">
+              <LocalePicker />
+            </div>
             <div className="hidden sm:block">
               <AccountMenu />
             </div>
@@ -156,13 +195,13 @@ export default function Navbar() {
              * desktop-only control rather than a duplicate of it. */}
             <Link
               to="/cart"
-              aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
+              aria-label={t('nav.cart', { count })}
               className="btn btn-primary relative hidden px-4 py-2 text-sm sm:inline-flex"
             >
               <CartIcon size={18} />
-              <span className="hidden md:inline">Cart</span>
+              <span className="hidden md:inline">{t('nav.cart')}</span>
               {count > 0 && (
-                <span className="tabular absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-cream px-1 text-xs font-bold text-charcoal">
+                <span className="tabular absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-cream px-1 text-xs font-bold text-charcoal">
                   {count}
                 </span>
               )}
@@ -170,7 +209,7 @@ export default function Navbar() {
 
             <button
               type="button"
-              aria-label={open ? 'Close menu' : 'Open menu'}
+              aria-label={open ? t('nav.closeMenu') : t('nav.openMenu')}
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
               className="grid h-10 w-10 place-items-center rounded-full bg-raise text-cream ring-1 ring-line transition-colors hover:bg-line md:hidden"
@@ -186,7 +225,7 @@ export default function Navbar() {
         <div className="fixed inset-0 z-50 md:hidden">
           <button
             type="button"
-            aria-label="Close menu"
+            aria-label={t('nav.closeMenu')}
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
           />
@@ -195,7 +234,7 @@ export default function Navbar() {
               <Logo />
               <button
                 type="button"
-                aria-label="Close menu"
+                aria-label={t('nav.closeMenu')}
                 onClick={() => setOpen(false)}
                 className="grid h-10 w-10 place-items-center rounded-full bg-raise text-cream ring-1 ring-line"
               >
@@ -214,7 +253,7 @@ export default function Navbar() {
                     }`
                   }
                 >
-                  {l.label}
+                  {t(l.key)}
                 </NavLink>
               ))}
               <NavLink
@@ -225,8 +264,12 @@ export default function Navbar() {
                   }`
                 }
               >
-                My orders
+                {t('nav.orders')}
               </NavLink>
+            </div>
+
+            <div className="mt-5 border-t border-line pt-4">
+              <LocalePicker variant="inline" />
             </div>
 
             <div className="mt-5 border-t border-line pt-4">
@@ -240,15 +283,18 @@ export default function Navbar() {
 }
 
 function MobileAccount() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   if (!user) {
     return (
       <Link to="/login" className="btn btn-primary w-full px-5 py-3">
-        <UserIcon size={18} /> Sign in
+        <UserIcon size={18} /> {t('nav.signIn')}
       </Link>
     )
   }
-  const label = user.is_guest ? 'Guest' : user.full_name || user.email?.split('@')[0] || 'Account'
+  const label = user.is_guest
+    ? t('nav.guest')
+    : user.full_name || user.email?.split('@')[0] || t('nav.account')
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="flex items-center gap-2 text-sm text-muted">
@@ -258,7 +304,7 @@ function MobileAccount() {
         <span className="truncate">{label}</span>
       </span>
       <button type="button" onClick={logout} className="btn btn-secondary px-4 py-2 text-sm">
-        Sign out
+        {t('nav.signOut')}
       </button>
     </div>
   )

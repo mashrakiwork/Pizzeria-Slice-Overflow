@@ -41,5 +41,3 @@ class DealOut(BaseModel):
     # Hours of day the offer runs, in UTC, so clients can render them locally.
     daypart_start_hour: int | None
     daypart_end_hour: int | None
-    # Prerendered summaries of the above, e.g. ["Orders over $40"].
-    conditions: list[str]

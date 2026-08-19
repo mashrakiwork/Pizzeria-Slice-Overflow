@@ -1,4 +1,5 @@
 // Page navigation shared by the top and bottom of a list. Both instances are
+import { useTranslation } from 'react-i18next'
 // driven by the same `page`/`onChange`, so they stay in sync for free.
 //
 // The row always anchors the first and last page, with a window of ±SIBLINGS
@@ -28,19 +29,20 @@ export default function Pagination({
   pageCount: number
   onChange: (page: number) => void
 }) {
+  const { t } = useTranslation()
   if (pageCount <= 1) return null
 
   const btn =
     'tabular grid h-9 min-w-9 place-items-center rounded-xl px-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40'
 
   return (
-    <nav className="flex items-center justify-center gap-1.5" aria-label="Pagination">
+    <nav className="flex items-center justify-center gap-1.5" aria-label={t('a11y.pagination')}>
       <button
         type="button"
         className={`${btn} bg-surface text-cream ring-1 ring-line hover:enabled:text-flame`}
         onClick={() => onChange(page - 1)}
         disabled={page === 1}
-        aria-label="Previous page"
+        aria-label={t('a11y.previousPage')}
       >
         ‹
       </button>
@@ -72,7 +74,7 @@ export default function Pagination({
         className={`${btn} bg-surface text-cream ring-1 ring-line hover:enabled:text-flame`}
         onClick={() => onChange(page + 1)}
         disabled={page === pageCount}
-        aria-label="Next page"
+        aria-label={t('a11y.nextPage')}
       >
         ›
       </button>

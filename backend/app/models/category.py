@@ -16,6 +16,9 @@ class Category(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(50), unique=True)
+    # Hebrew copy sits beside the English it translates. See core/i18n.py for
+    # why translations are columns rather than a side table.
+    name_he: Mapped[str | None] = mapped_column(String(50), nullable=True, default=None)
     slug: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     sort_order: Mapped[int] = mapped_column(default=0)
 

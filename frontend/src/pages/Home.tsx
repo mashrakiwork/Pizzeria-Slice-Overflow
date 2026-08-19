@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import Carousel from '../components/Carousel'
 import DealCard from '../components/DealCard'
@@ -30,6 +31,7 @@ import { useFetch } from '../lib/useFetch'
 const TRACK_VH = 200
 
 function Hero() {
+  const { t } = useTranslation()
   // Read the topping count off the menu rather than hard-coding it: a number
   // typed into the copy goes stale the first time the menu changes, and
   // nothing tells you it has.
@@ -88,32 +90,32 @@ function Hero() {
           * content, whereas a grid `1fr` row kept winning against the copy's
           * auto row and pushed the stats off the bottom of the stage. The copy
           * is `shrink-0`, so text is never the part that gets squeezed. */}
-        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 px-4 md:grid md:grid-cols-2 md:items-center md:gap-8">
+        <div className="mx-auto flex min-h-0 w-full max-w-shell flex-1 flex-col gap-3 px-4 md:grid md:grid-cols-2 md:items-center md:gap-8">
           {/* pb on the phone is deliberate slack. Flex sizes this column from an
             * intrinsic measurement that comes out ~22px short of what it
             * finally renders, so without a cushion the last line of stats
             * creeps into the scroll hint below. */}
-          <div className="relative z-10 order-2 shrink-0 pb-6 text-center md:order-1 md:pb-0 md:text-left">
+          <div className="relative z-10 order-2 shrink-0 pb-6 text-center md:order-1 md:pb-0 md:text-start">
             <span className="animate-fade-up inline-flex items-center gap-2 rounded-full bg-surface/70 px-4 py-1.5 text-sm font-medium text-cream ring-1 ring-line backdrop-blur">
               <FlameIcon size={15} className="text-flame" />
-              Wood-fired · fresh dough daily
+              {t('home.badge')}
             </span>
 
             <h1
               className="animate-fade-up mt-4 font-display text-[2.1rem] font-extrabold leading-[1.04] sm:text-5xl lg:text-7xl"
               style={{ animationDelay: '0.1s' }}
             >
-              Pizza, built
+              {t('home.titleLine1')}
               <br />
-              <span className="text-gradient">exactly</span> your way.
+              <span className="text-gradient">{t('home.titleEmphasis')}</span>{' '}
+              {t('home.titleLine2')}
             </h1>
 
             <p
               className="animate-fade-up mx-auto mt-3 max-w-md text-sm text-muted sm:text-base md:mt-5 md:text-lg md:mx-0"
               style={{ animationDelay: '0.2s' }}
             >
-              Hand-stretched bases, San Marzano tomatoes, and a topping bar that's all
-              yours. Pick a pizza, make it yours, we'll fire it to order.
+              {t('home.lede')}
             </p>
 
             <div
@@ -121,10 +123,10 @@ function Hero() {
               style={{ animationDelay: '0.3s' }}
             >
               <Link to="/menu" className="btn btn-primary shine px-7 py-3.5">
-                Order now
+                {t('home.orderNow')}
               </Link>
               <Link to="/deals" className="btn btn-secondary px-7 py-3.5">
-                View deals
+                {t('home.viewDeals')}
               </Link>
             </div>
 
@@ -135,13 +137,14 @@ function Hero() {
               * stats spilled past everything below them. Three columns cannot
               * wrap, so the measurement is right the first time. */}
             <dl
-              className="animate-fade-up mt-6 grid grid-cols-3 gap-x-3 text-center text-xs [@media(max-height:43.75em)]:hidden md:mt-10 md:flex md:gap-x-10 md:text-left md:text-sm"
+              className="animate-fade-up mt-6 grid grid-cols-2 gap-x-3 text-center text-xs [@media(max-height:43.75em)]:hidden md:mt-10 md:flex md:gap-x-10 md:text-start md:text-sm"
               style={{ animationDelay: '0.4s' }}
             >
               {[
-                ['30 min', 'Average delivery'],
-                [toppings ? `${toppings.length}` : '-', 'Fresh toppings'],
-                ['450°C', 'Wood-fired oven'],
+                // The delivery promise is a value, not a spec: the oven's
+                // temperature was a number nobody is buying a pizza for.
+                [t('home.statDeliveryValue'), t('home.statDelivery')],
+                [toppings ? `${toppings.length}` : '-', t('home.statToppings')],
               ].map(([stat, label]) => (
                 <div key={label}>
                   <dt className="font-display text-xl font-bold text-cream md:text-2xl">{stat}</dt>
@@ -155,13 +158,13 @@ function Hero() {
             <HeroStage
               progressRef={progressRef}
               interactive
-              className="aspect-square h-full max-h-[min(19rem,32svh)] w-auto sm:max-h-[min(22rem,34svh)] md:h-[38rem] md:max-h-none md:w-[38rem] md:-mr-16 lg:h-[44rem] lg:w-[44rem] lg:-mr-28"
+              className="aspect-square h-full max-h-[min(19rem,32svh)] w-auto sm:max-h-[min(22rem,34svh)] md:h-[38rem] md:max-h-none md:w-[38rem] md:-me-16 lg:h-[44rem] lg:w-[44rem] lg:-me-28"
             />
           </div>
         </div>
 
         <span className="pointer-events-none shrink-0 pb-4 pt-1 text-center text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-muted md:pb-6 md:text-xs">
-          Scroll to box it up
+          {t('home.scrollHint')}
         </span>
       </div>
     </section>
@@ -169,18 +172,21 @@ function Hero() {
 }
 
 function FeaturedDeals() {
-  const { data: deals, loading } = useFetch(() => api.deals(), [])
+  const { t, i18n } = useTranslation()
+  // Keyed on the language: menu copy is translated server-side, so switching
+  // language has to refetch rather than re-render the old payload.
+  const { data: deals, loading } = useFetch(() => api.deals(), [i18n.resolvedLanguage])
   if (loading) return <Spinner />
   if (!deals || deals.length === 0) return null
 
   return (
     <section>
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+      <div className="mx-auto max-w-shell px-4 py-14 sm:py-20">
         <Reveal>
           <SectionHeading
-            eyebrow="Limited time"
-            title="Today's hot deals"
-            subtitle="Every offer here is live right now. Each one has to be earned."
+            eyebrow={t('home.dealsEyebrow')}
+            title={t('home.dealsTitle')}
+            subtitle={t('home.dealsSubtitle')}
           />
         </Reveal>
         <Reveal delay={120} className="mt-10">
@@ -196,15 +202,22 @@ function FeaturedDeals() {
 }
 
 function SignaturePizzas() {
-  const { data: pizzas, loading } = useFetch(() => api.products({ category: 'pizzas' }), [])
+  const { t, i18n } = useTranslation()
+  // signature, not just the pizzas category: Build Your Own is a pizza and is
+  // the opposite of a signature, so it belongs on the menu rather than in a row
+  // of the kitchen's own recipes.
+  const { data: pizzas, loading } = useFetch(
+    () => api.products({ category: 'pizzas', signature: true }),
+    [i18n.resolvedLanguage],
+  )
   if (loading) return <Spinner />
   if (!pizzas) return null
 
   return (
     <section>
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+      <div className="mx-auto max-w-shell px-4 py-14 sm:py-20">
         <Reveal>
-          <SectionHeading eyebrow="Fan favorites" title="Our signature pizzas" />
+          <SectionHeading eyebrow={t('home.pizzasEyebrow')} title={t('home.pizzasTitle')} />
         </Reveal>
         <Reveal delay={120} className="mt-10">
           <Carousel>
@@ -215,7 +228,7 @@ function SignaturePizzas() {
         </Reveal>
         <Reveal delay={200} className="mt-10 text-center">
           <Link to="/menu" className="btn btn-secondary px-7 py-3">
-            See the full menu
+            {t('home.fullMenu')}
           </Link>
         </Reveal>
       </div>
@@ -224,15 +237,16 @@ function SignaturePizzas() {
 }
 
 function HowItWorks() {
+  const { t } = useTranslation()
   const steps = [
-    { icon: '🎨', title: 'Build it', text: 'Pick a base and pile on your favorite toppings.' },
-    { icon: '📱', title: 'Order it', text: 'Check out as a guest with just your phone number.' },
-    { icon: '🛵', title: 'Track it', text: 'Watch it leave the oven and follow it to your door.' },
+    { icon: '🎨', title: t('home.step1Title'), text: t('home.step1Text') },
+    { icon: '📱', title: t('home.step2Title'), text: t('home.step2Text') },
+    { icon: '🛵', title: t('home.step3Title'), text: t('home.step3Text') },
   ]
   return (
-    <section className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+    <section className="mx-auto max-w-shell px-4 py-14 sm:py-20">
       <Reveal>
-        <SectionHeading title="How it works" />
+        <SectionHeading title={t('home.howTitle')} />
       </Reveal>
       <div className="mt-10 grid gap-4 sm:grid-cols-3 sm:gap-6">
         {steps.map((s, i) => (
@@ -255,6 +269,7 @@ function HowItWorks() {
 }
 
 function CraftBand() {
+  const { t } = useTranslation()
   return (
     <section className="relative overflow-hidden">
       <video
@@ -274,17 +289,16 @@ function CraftBand() {
       <div className="relative mx-auto max-w-4xl px-4 py-20 text-center sm:py-28">
         <Reveal>
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-flame">
-            By hand, every time
+            {t('home.craftEyebrow')}
           </p>
           <h2 className="mt-3 font-display text-3xl font-bold sm:text-5xl">
-            Hand-tossed, wood-fired, yours.
+            {t('home.craftTitle')}
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base text-muted sm:text-lg">
-            Dough spun to order, a 450°C wood fire, San Marzano tomatoes. Every pizza is
-            made the slow way, fast.
+            {t('home.craftText')}
           </p>
           <Link to="/menu" className="btn btn-primary shine mt-8 px-8 py-3.5">
-            Build yours
+            {t('home.craftCta')}
           </Link>
         </Reveal>
       </div>
@@ -293,21 +307,22 @@ function CraftBand() {
 }
 
 function CtaBand() {
+  const { t } = useTranslation()
   return (
-    <section className="mx-auto max-w-6xl px-4 pb-20 sm:pb-24">
+    <section className="mx-auto max-w-shell px-4 pb-20 sm:pb-24">
       <Reveal>
         <div className="warm-radial card relative overflow-hidden px-6 py-14 text-center sm:py-16">
           <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/[0.05] blur-3xl" />
           <div className="relative">
             <span className="inline-flex items-center gap-2 rounded-full bg-flame/10 px-3 py-1 text-xs font-semibold text-flame ring-1 ring-flame/25">
-              <ClockIcon size={14} /> 30-minute promise
+              <ClockIcon size={14} /> {t('home.ctaBadge')}
             </span>
-            <h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">Hungry yet?</h2>
+            <h2 className="mt-4 font-display text-3xl font-bold sm:text-4xl">{t('home.ctaTitle')}</h2>
             <p className="mx-auto mt-3 max-w-md text-muted">
-              Your perfect pizza is a few taps away. No account needed to order.
+              {t('home.ctaText')}
             </p>
             <Link to="/menu" className="btn btn-primary shine mt-7 px-8 py-3.5">
-              Start your order
+              {t('home.ctaButton')}
             </Link>
           </div>
         </div>

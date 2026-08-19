@@ -22,8 +22,14 @@ def _to_minor_units(amount: Decimal) -> int:
     return int((amount * 100).to_integral_value())
 
 
-async def create_payment_intent(amount: Decimal, order_id: int) -> dict:
-    """Create a payment intent, returning its id, client secret and mock flag."""
+async def create_payment_intent(
+    amount: Decimal, order_id: int, currency: str | None = None
+) -> dict:
+    """Create a payment intent, returning its id, client secret and mock flag.
+
+    The amount and currency are the ones recorded on the order, not a fixed
+    setting: a customer who chose to pay in shekels is charged in shekels.
+    """
     if not _enabled():
         return {
             "id": f"mock_pi_{order_id}",
@@ -35,7 +41,7 @@ async def create_payment_intent(amount: Decimal, order_id: int) -> dict:
     intent = await run_in_threadpool(
         stripe.PaymentIntent.create,
         amount=_to_minor_units(amount),
-        currency=settings.currency,
+        currency=(currency or settings.currency).lower(),
         metadata={"order_id": order_id},
         automatic_payment_methods={"enabled": True},
     )

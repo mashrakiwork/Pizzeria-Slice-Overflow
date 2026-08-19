@@ -20,6 +20,8 @@ export interface Product {
   is_customizable: boolean
   is_vegan: boolean
   is_gluten_free: boolean
+  /** One of the kitchen's own recipes, as opposed to the build-your-own base. */
+  is_signature: boolean
   category_id: number
 }
 
@@ -31,6 +33,8 @@ export interface ProductDetail extends Product {
 export interface Topping {
   id: number
   name: string
+  /** Language-independent identity. Artwork is keyed on this, never on `name`. */
+  slug: string
   kind: ToppingKind
   price: number
   image_url: string
@@ -67,8 +71,43 @@ export interface Deal {
   /** Hours of day the offer runs, in UTC, rendered locally by the client. */
   daypart_start_hour: number | null
   daypart_end_hour: number | null
-  /** Prerendered summaries of the above, e.g. ["Orders over $40"]. */
-  conditions: string[]
+}
+
+/** A coupon code the storefront advertises. */
+export interface Coupon {
+  code: string
+  description: string
+  kind: 'percent' | 'fixed'
+  /** Percentage points when kind is percent, a base-currency amount when fixed. */
+  value: number
+  min_subtotal: number | null
+  max_discount: number | null
+  ends_at: string
+  /** Redemptions left, or null when unlimited. */
+  remaining: number | null
+}
+
+/** The result of previewing a code against a basket. */
+export interface CouponCheck {
+  valid: boolean
+  code: string
+  description: string
+  discount: number
+  /** invalid | expired | exhausted | minimum */
+  reason: string | null
+  required_subtotal: number | null
+}
+
+/** Exchange rates for display. See backend/app/services/fx.py. */
+export interface ExchangeRates {
+  /** The currency every price in the API is denominated in. */
+  base: string
+  /** Multipliers keyed by ISO 4217 code, including the base itself at 1. */
+  rates: Record<string, number>
+  supported: string[]
+  updated_at: string
+  /** False when the server is serving its static fallback table. */
+  live: boolean
 }
 
 export interface User {
@@ -77,6 +116,7 @@ export interface User {
   phone: string | null
   full_name: string
   is_guest: boolean
+  oauth_provider?: string | null
 }
 
 export interface AuthToken {
@@ -93,7 +133,10 @@ export interface OrderItem {
   toppings: { name: string; price: number }[]
   gluten_free: boolean
   discount: number
+  /** The deal's own title, unphrased. The percentage is separate so the label
+   *  can be composed in the reader's language. */
   deal_label: string | null
+  deal_percent: number | null
 }
 
 export type OrderStage =
@@ -138,7 +181,14 @@ export interface Order {
   subtotal: number
   discount: number
   delivery_fee: number
+  /** The coupon presented at checkout, if any, and what it took off. */
+  coupon_code: string | null
+  coupon_discount: number
   total: number
+  /** Totals above are in the base currency. These describe the actual charge. */
+  currency: string
+  fx_rate: number
+  total_charged: number
   created_at: string
   items: OrderItem[]
   /** Null until payment settles and the kitchen clock starts. */

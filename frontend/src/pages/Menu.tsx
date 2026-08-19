@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChipButton } from '../components/Chip'
 import { SearchIcon } from '../components/Icons'
 import Pagination from '../components/Pagination'
@@ -12,6 +13,10 @@ import { useFetch } from '../lib/useFetch'
 const PER_PAGE = 12
 
 export default function Menu() {
+  const { t, i18n } = useTranslation()
+  // Menu copy is translated server-side, so the language is a fetch input:
+  // switching it has to re-request, not just re-render the previous payload.
+  const lang = i18n.resolvedLanguage
   const [category, setCategory] = useState<string>('')
   const [search, setSearch] = useState('')
   const [vegan, setVegan] = useState(false)
@@ -19,7 +24,7 @@ export default function Menu() {
   const [page, setPage] = useState(1)
   const gridTop = useRef<HTMLDivElement>(null)
 
-  const { data: categories } = useFetch(() => api.categories(), [])
+  const { data: categories } = useFetch(() => api.categories(), [lang])
   const {
     data: products,
     loading,
@@ -32,10 +37,10 @@ export default function Menu() {
         vegan: vegan || undefined,
         gluten_free: glutenFree || undefined,
       }),
-    [category, search, vegan, glutenFree],
+    [category, search, vegan, glutenFree, lang],
   )
 
-  const tabs = [{ slug: '', name: 'All' }, ...(categories ?? [])]
+  const tabs = [{ slug: '', name: t('menu.all') }, ...(categories ?? [])]
 
   // A new filter or search changes the result set, so start back at page 1.
   useEffect(() => setPage(1), [category, search, vegan, glutenFree])
@@ -56,29 +61,29 @@ export default function Menu() {
       {/* One soft pool of light behind the header. No linear ramp: a wide
         * gradient across a near-black page is what shows as banding. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[27.5rem]" aria-hidden="true">
-        <div className="absolute left-1/2 top-[-12rem] h-80 w-[30rem] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
+        <div className="absolute start-1/2 top-[-12rem] h-80 w-[30rem] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 py-12">
+      <div className="mx-auto max-w-shell px-4 py-12">
         <Reveal>
-          <SectionHeading eyebrow="Our menu" title="Pick your favorites" />
+          <SectionHeading eyebrow={t('menu.eyebrow')} title={t('menu.title')} />
         </Reveal>
 
         {/* Search first: on a phone it is the fastest route to a known item,
          * and it is the one control that deserves full width. */}
         <div className="mt-8">
           <label className="relative block">
-            <span className="sr-only">Search the menu</span>
+            <span className="sr-only">{t('menu.search')}</span>
             <SearchIcon
               size={18}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-muted"
             />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search the menu…"
-              className="w-full rounded-full bg-surface py-3 pl-11 pr-4 text-sm text-cream shadow-warm outline-none ring-1 ring-line transition-colors placeholder:text-muted focus:ring-2 focus:ring-flame"
+              placeholder={t('menu.searchPlaceholder')}
+              className="w-full rounded-full bg-surface py-3 ps-11 pe-4 text-sm text-cream shadow-warm outline-none ring-1 ring-line transition-colors placeholder:text-muted focus:ring-2 focus:ring-flame"
             />
           </label>
         </div>
@@ -92,18 +97,18 @@ export default function Menu() {
          * then takes the space back out of the layout, and past sm the rail
          * wraps instead of scrolling so nothing is clipped at all. */}
         <div className="no-scrollbar -mx-4 -my-3 mt-1 flex gap-2 overflow-x-auto px-4 py-3 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
-          {tabs.map((t) => (
+          {tabs.map((tab) => (
             <button
-              key={t.slug || 'all'}
+              key={tab.slug || 'all'}
               type="button"
-              onClick={() => setCategory(t.slug)}
+              onClick={() => setCategory(tab.slug)}
               className={`shrink-0 rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
-                category === t.slug
+                category === tab.slug
                   ? 'bg-gradient-to-br from-flame to-ember text-white shadow-glow'
                   : 'bg-surface text-muted ring-1 ring-line hover:text-cream'
               }`}
             >
-              {t.name}
+              {tab.name}
             </button>
           ))}
         </div>
@@ -112,12 +117,14 @@ export default function Menu() {
          * the cards, so an active "Vegan" filter is exactly the green of the
          * "Vegan" badge it selects for. */}
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Dietary</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+            {t('menu.dietary')}
+          </span>
           <ChipButton tone="vegan" active={vegan} onClick={() => setVegan((v) => !v)}>
-            🌱 Vegan
+            🌱 {t('menu.vegan')}
           </ChipButton>
           <ChipButton tone="gf" active={glutenFree} onClick={() => setGlutenFree((v) => !v)}>
-            Gluten-free
+            {t('menu.glutenFree')}
           </ChipButton>
         </div>
 
@@ -127,7 +134,7 @@ export default function Menu() {
         {!loading && products && (
           <>
             {products.length === 0 ? (
-              <p className="py-16 text-center text-muted">No items match your search.</p>
+              <p className="py-16 text-center text-muted">{t('menu.noResults')}</p>
             ) : (
               <div ref={gridTop} className="scroll-mt-24">
                 <div className="mb-8 mt-10">

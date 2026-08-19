@@ -1,4 +1,4 @@
-"""Authentication: email/password accounts and phone-OTP guest login."""
+"""Authentication: email/password accounts, phone-OTP guests, and social sign-in."""
 
 import logging
 
@@ -13,6 +13,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.models.user import User
 from app.schemas.auth import (
     LoginIn,
+    OAuthIn,
     OtpRequestIn,
     OtpVerifyIn,
     RegisterIn,
@@ -20,6 +21,7 @@ from app.schemas.auth import (
     UserOut,
 )
 from app.services import auth as auth_service
+from app.services import oauth
 
 logger = logging.getLogger("app.auth")
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -83,6 +85,67 @@ async def verify_otp(body: OtpVerifyIn, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(user)
     return TokenOut(access_token=create_access_token(str(user.id)))
+
+
+@router.post("/oauth", response_model=TokenOut)
+async def oauth_sign_in(body: OAuthIn, db: AsyncSession = Depends(get_db)):
+    """Sign in with Google or Apple.
+
+    The account is keyed on (provider, subject) rather than on the email
+    address, because that pair is the only stable identifier: a Google account
+    can change its address, and Apple can issue a per-app relay address that is
+    not the user's real one.
+
+    An existing password account with the same address is *linked* rather than
+    duplicated, so signing in with Google after registering by email lands on
+    the same orders instead of a second empty account. That is safe only
+    because the provider has already verified ownership of the address.
+    """
+    try:
+        identity = oauth.verify(body.provider, body.credential)
+    except oauth.OAuthError as exc:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, str(exc)) from exc
+
+    user = (
+        await db.execute(
+            select(User).where(
+                User.oauth_provider == identity.provider,
+                User.oauth_subject == identity.subject,
+            )
+        )
+    ).scalar_one_or_none()
+
+    if user is None and identity.email:
+        user = (
+            await db.execute(select(User).where(User.email == identity.email))
+        ).scalar_one_or_none()
+        if user is not None:
+            user.oauth_provider = identity.provider
+            user.oauth_subject = identity.subject
+
+    if user is None:
+        user = User(
+            email=identity.email,
+            full_name=identity.full_name,
+            is_guest=False,
+            oauth_provider=identity.provider,
+            oauth_subject=identity.subject,
+        )
+        db.add(user)
+
+    await db.commit()
+    await db.refresh(user)
+    return TokenOut(access_token=create_access_token(str(user.id)))
+
+
+@router.get("/providers")
+async def sign_in_providers():
+    """Which social providers are wired to real credentials.
+
+    The storefront labels its buttons from this, so a demo deployment says so
+    on the button instead of pretending to be talking to Google.
+    """
+    return {"providers": oauth.available()}
 
 
 @router.get("/me", response_model=UserOut)

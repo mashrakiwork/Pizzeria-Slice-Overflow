@@ -99,6 +99,22 @@ export const ChevronIcon = (p: Props) => (
   </Svg>
 )
 
+export const GlobeIcon = (p: Props) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18" />
+    {/* The meridians are what read as "globe" rather than "clock" at 18px. */}
+    <path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z" />
+  </Svg>
+)
+
+export const TicketIcon = (p: Props) => (
+  <Svg {...p}>
+    <path d="M4 8V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a2 2 0 0 0 0 8v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-8Z" />
+    <path d="M14 5v2M14 11v2M14 17v2" strokeDasharray="0.1 3.5" />
+  </Svg>
+)
+
 export const ClockIcon = (p: Props) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="8.5" />
@@ -130,5 +146,41 @@ export const ScooterIcon = ({ className = '', size = 30 }: Props) => (
     {/* Wheels */}
     <circle cx="12" cy="25" r="4.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
     <circle cx="37" cy="25" r="4.5" fill="none" stroke="currentColor" strokeWidth="2.4" />
+  </svg>
+)
+
+
+/**
+ * Brand marks for the social sign-in buttons.
+ *
+ * These are the providers' own glyphs, not line icons, so they do not go
+ * through Svg: a stroked approximation of the Google G is instantly wrong to
+ * anyone who has seen the real one, and both companies' brand guidelines
+ * require the actual mark on a sign-in button.
+ */
+export const GoogleIcon = ({ size = 18 }: { size?: number }) => (
+  <svg width={rem(size)} height={rem(size)} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.06 12.25c0-.85-.08-1.67-.22-2.45H12v4.63h6.2a5.3 5.3 0 0 1-2.3 3.48v2.89h3.72c2.18-2 3.44-4.96 3.44-8.55Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 23.5c3.1 0 5.71-1.03 7.62-2.79l-3.72-2.89c-1.03.69-2.35 1.1-3.9 1.1-3 0-5.54-2.02-6.45-4.75H1.7v2.98A11.5 11.5 0 0 0 12 23.5Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.55 14.17a6.9 6.9 0 0 1 0-4.34V6.85H1.7a11.5 11.5 0 0 0 0 10.3l3.85-2.98Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 5.08c1.69 0 3.2.58 4.4 1.72l3.29-3.29C17.71 1.63 15.1.5 12 .5A11.5 11.5 0 0 0 1.7 6.85l3.85 2.98C6.46 7.1 9 5.08 12 5.08Z"
+    />
+  </svg>
+)
+
+export const AppleIcon = ({ size = 18 }: { size?: number }) => (
+  <svg width={rem(size)} height={rem(size)} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M16.36 12.68c.02 2.6 2.28 3.47 2.3 3.48-.02.06-.36 1.24-1.19 2.45-.72 1.05-1.47 2.1-2.65 2.12-1.16.02-1.53-.69-2.85-.69-1.32 0-1.74.67-2.83.71-1.14.04-2.01-1.13-2.73-2.18-1.48-2.14-2.6-6.05-1.09-8.69.75-1.31 2.1-2.14 3.56-2.16 1.11-.02 2.17.75 2.85.75.68 0 1.96-.93 3.31-.79.56.02 2.14.23 3.16 1.71-.08.05-1.88 1.1-1.86 3.29ZM14.2 4.6c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.56-1.23Z" />
   </svg>
 )

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 // A horizontal, snap-scrolling row of cards with prev/next arrows. Shows 1 card
 // on mobile, 2 on sm, 3 on lg, matching the old static grids, and lets the
 // rest scroll. Arrows only appear when there's actually overflow, and each is
 // disabled at its end of the track.
 export default function Carousel({ children }: { children: ReactNode[] }) {
+  const { t } = useTranslation()
   const trackRef = useRef<HTMLDivElement>(null)
   const [canPrev, setCanPrev] = useState(false)
   const [canNext, setCanNext] = useState(false)
@@ -12,8 +14,13 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
   const sync = useCallback(() => {
     const el = trackRef.current
     if (!el) return
-    setCanPrev(el.scrollLeft > 4)
-    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    // In a right-to-left container scrollLeft starts at 0 and counts *down*
+    // into negatives as you scroll toward the end. Comparing it against 0
+    // directly is why an RTL carousel shows a disabled "previous" arrow the
+    // whole way along. Distance travelled is the direction-neutral quantity.
+    const travelled = Math.abs(el.scrollLeft)
+    setCanPrev(travelled > 4)
+    setCanNext(travelled + el.clientWidth < el.scrollWidth - 4)
   }, [])
 
   useEffect(() => {
@@ -28,10 +35,13 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
     }
   }, [sync, children.length])
 
+  // `dir` is intent (-1 previous, +1 next), not a screen direction. Under RTL
+  // "next" is leftward, so the sign flips on the way out to scrollBy.
   const nudge = (dir: number) => {
     const el = trackRef.current
     if (!el) return
-    el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: 'smooth' })
+    const rtl = getComputedStyle(el).direction === 'rtl'
+    el.scrollBy({ left: dir * (rtl ? -1 : 1) * el.clientWidth * 0.9, behavior: 'smooth' })
   }
 
   const scrollable = canPrev || canNext
@@ -47,10 +57,10 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
       {scrollable && (
         <button
           type="button"
-          aria-label="Scroll left"
+          aria-label={t('a11y.scrollLeft')}
           onClick={() => nudge(-1)}
           disabled={!canPrev}
-          className={`${arrow} left-0`}
+          className={`${arrow} start-0`}
         >
           <Chevron dir="left" />
         </button>
@@ -73,10 +83,10 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
       {scrollable && (
         <button
           type="button"
-          aria-label="Scroll right"
+          aria-label={t('a11y.scrollRight')}
           onClick={() => nudge(1)}
           disabled={!canNext}
-          className={`${arrow} right-0`}
+          className={`${arrow} end-0`}
         >
           <Chevron dir="right" />
         </button>
@@ -96,7 +106,9 @@ function Chevron({ dir }: { dir: 'left' | 'right' }) {
       strokeWidth="2.25"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="transition-transform duration-200 group-hover:-translate-x-px group-active:translate-x-0"
+      className={`transition-transform duration-200 group-hover:-translate-x-px group-active:translate-x-0 ${
+        dir === 'right' ? 'rtl:-scale-x-100' : 'ltr:scale-x-100 rtl:-scale-x-100'
+      }`}
       style={dir === 'right' ? { transform: 'scaleX(-1)' } : undefined}
       aria-hidden="true"
     >

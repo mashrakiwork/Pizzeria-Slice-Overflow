@@ -15,10 +15,15 @@ async def test_list_categories_ordered(client):
 
 
 async def test_filter_by_category(client):
+    """Category is "what kind of item", which includes the build-your-own base.
+
+    Whether an item is one of the kitchen's recipes is a separate question, see
+    test_signature_filter_excludes_the_build_your_own_base.
+    """
     r = await client.get("/api/menu/products", params={"category": "pizzas"})
     assert r.status_code == 200
     names = {p["name"] for p in r.json()}
-    assert names == {"Margherita", "Pepperoni"}
+    assert names == {"Margherita", "Pepperoni", "Build Your Own"}
 
 
 async def test_available_only_hides_unavailable(client):
@@ -65,3 +70,24 @@ async def test_list_toppings(client):
     names = {t["name"] for t in body}
     assert {"Mushrooms", "Onions"} <= names
     assert all(t["kind"] == "veggie" for t in body)
+
+
+async def test_signature_filter_excludes_the_build_your_own_base(client):
+    """The home page's signature row is a curated list, not "every pizza".
+
+    Build Your Own is a pizza and is the opposite of a signature: it is the
+    blank base you pick when none of the recipes suits. It belongs on the menu
+    and not in a row of the kitchen's own recipes.
+    """
+    everything = (await client.get("/api/menu/products?category=pizzas")).json()
+    signatures = (await client.get("/api/menu/products?category=pizzas&signature=true")).json()
+
+    all_slugs = {p["slug"] for p in everything}
+    signature_slugs = {p["slug"] for p in signatures}
+
+    # It is on the menu...
+    assert "build-your-own" in all_slugs
+    # ...and never in the signature row.
+    assert "build-your-own" not in signature_slugs
+    assert signature_slugs == {"margherita", "pepperoni"}
+    assert all(p["is_signature"] for p in signatures)

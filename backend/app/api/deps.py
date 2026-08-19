@@ -1,11 +1,12 @@
-"""Shared API dependencies (authentication)."""
+"""Shared API dependencies (authentication and language negotiation)."""
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.i18n import normalize_language, parse_accept_language
 from app.core.security import decode_access_token
 from app.models.user import User
 
@@ -31,3 +32,23 @@ async def get_current_user(
     if user is None:
         raise unauthorized
     return user
+
+
+async def get_language(
+    lang: str | None = Query(
+        default=None,
+        description="Language for menu copy, e.g. 'en' or 'he'. Defaults to Accept-Language.",
+    ),
+    accept_language: str | None = Header(default=None),
+) -> str:
+    """The language to serve content in.
+
+    An explicit `?lang=` wins over the browser header, because the storefront
+    has its own language switch and a visitor who picks Hebrew on an
+    English-configured browser means it. The header is the fallback so a first
+    visit is already in the right language, and an unrecognised value in either
+    resolves to English rather than failing the request.
+    """
+    if lang:
+        return normalize_language(lang)
+    return parse_accept_language(accept_language)

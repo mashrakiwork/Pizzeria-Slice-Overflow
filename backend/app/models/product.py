@@ -37,6 +37,10 @@ class Product(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(120))
     slug: Mapped[str] = mapped_column(String(120), unique=True, index=True)
     description: Mapped[str] = mapped_column(Text, default="")
+    # Hebrew copy. Nullable so a new item can ship before it is translated,
+    # falling back to the English rather than rendering an empty card.
+    name_he: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
+    description_he: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     base_price: Mapped[Decimal] = mapped_column(Numeric(6, 2))
     image_url: Mapped[str] = mapped_column(String(500), default="")
     is_available: Mapped[bool] = mapped_column(default=True)
@@ -46,6 +50,14 @@ class Product(Base, TimestampMixin):
     # available" (chosen in the builder), not that the default crust is GF.
     is_vegan: Mapped[bool] = mapped_column(default=False)
     is_gluten_free: Mapped[bool] = mapped_column(default=False)
+
+    # Whether this is one of the kitchen's own recipes, for the home page's
+    # signature carousel. Not the same as "is a pizza": Build Your Own is a
+    # pizza and is the opposite of a signature, being the blank base you reach
+    # for when none of the recipes is what you want. Curating that row is an
+    # editorial decision, so it lives on the row rather than as a slug the
+    # frontend has to know to exclude.
+    is_signature: Mapped[bool] = mapped_column(default=False)
 
     category: Mapped["Category"] = relationship(back_populates="products")
     default_toppings: Mapped[list["Topping"]] = relationship(

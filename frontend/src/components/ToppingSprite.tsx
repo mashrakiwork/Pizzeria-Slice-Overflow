@@ -235,24 +235,40 @@ export default function ToppingSprite({
   sprite,
   size = 34,
   uniform = false,
+  unit = 'px',
 }: {
   sprite: SpriteKey
   size?: number
   // Picker lists want every icon the same size. The pizza wants real proportions.
   uniform?: boolean
+  /**
+   * The unit `size` is measured in.
+   *
+   * `%` makes the sprite a fraction of whatever box contains it, which is how
+   * the pizza sizes its toppings: the pizza is drawn at very different widths
+   * on a phone and on a desktop, and a topping has to stay in proportion to
+   * the pie rather than being a fixed number of pixels. Doing that in CSS
+   * rather than by measuring the element in JavaScript means it is correct on
+   * the first paint and during any resize, with nothing to observe.
+   */
+  unit?: 'px' | '%'
 }) {
   const photo = PHOTOS[sprite]
+  // SVG sprites have no per-topping scale, so they take `size` as given.
+  const box = uniform || !photo ? size : size * photo.scale
+  const length = `${box}${unit}`
+  const shadow = 'drop-shadow(0 2px 2px rgba(0,0,0,0.45))'
+
   if (photo) {
-    const box = uniform ? size : size * photo.scale
     return (
       <img
         src={photo.src}
         alt=""
-        width={box}
-        height={box}
         loading="lazy"
         className="max-w-none object-contain"
-        style={{ width: box, height: box, filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.45))' }}
+        // A percentage height would resolve against the parent rather than
+        // the image, so squareness comes from the aspect ratio instead.
+        style={{ width: length, aspectRatio: '1 / 1', height: 'auto', filter: shadow }}
       />
     )
   }
@@ -261,9 +277,7 @@ export default function ToppingSprite({
   return (
     <svg
       viewBox="0 0 40 40"
-      width={size}
-      height={size}
-      style={{ filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.45))' }}
+      style={{ width: length, aspectRatio: '1 / 1', height: 'auto', filter: shadow }}
     >
       <Shape />
     </svg>

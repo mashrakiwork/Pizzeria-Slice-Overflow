@@ -1,19 +1,22 @@
 // Small shared building blocks for loading / error / empty / heading states.
+import { useTranslation } from 'react-i18next'
 
 export function Spinner() {
+  const { t } = useTranslation()
   return (
-    <div className="flex justify-center py-16" role="status" aria-label="Loading">
+    <div className="flex justify-center py-16" role="status" aria-label={t('states.loading')}>
       <div className="h-10 w-10 animate-spin rounded-full border-4 border-line border-t-flame" />
     </div>
   )
 }
 
 export function ErrorBox({ message }: { message: string }) {
+  const { t } = useTranslation()
   return (
     <div className="mx-auto my-8 max-w-lg rounded-2xl bg-ember/10 p-5 text-center text-ember ring-1 ring-ember/25">
-      <p className="font-semibold">Something went wrong</p>
+      <p className="font-semibold">{t('states.error')}</p>
       <p className="mt-1 text-sm">{message}</p>
-      <p className="mt-2 text-xs text-muted">Is the backend running on port 8000?</p>
+      <p className="mt-2 text-xs text-muted">{t('states.errorHint')}</p>
     </div>
   )
 }

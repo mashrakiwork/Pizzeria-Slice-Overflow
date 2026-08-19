@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import httpx
+import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -18,9 +19,55 @@ import app.models  # noqa: F401  (register models on Base.metadata)
 from app.core.database import Base, get_db
 from app.main import app
 from app.models.category import Category
+from app.models.coupon import Coupon, CouponKind
 from app.models.deal import Deal
 from app.models.product import Product
 from app.models.topping import Topping, ToppingKind
+from app.services import fx
+
+#: Rates the whole suite prices with. Deliberately round and deliberately not
+#: fx.FALLBACK_RATES: expected totals in tests should not move because someone
+#: refreshed the fallback table.
+TEST_RATES = {
+    "USD": Decimal("1"),
+    "ILS": Decimal("3.50"),
+    "EUR": Decimal("0.90"),
+    "GBP": Decimal("0.80"),
+}
+
+
+@pytest.fixture(autouse=True)
+def static_rates(monkeypatch):
+    """Pin exchange rates for the whole suite.
+
+    Checkout converts the total, so without this every test that places an
+    order would reach out to the FX provider: slow, flaky, and dependent on a
+    number that changes daily. Tests that care about conversion assert against
+    these fixed rates instead.
+
+    Dated now rather than at the epoch so the cache reads as fresh and no
+    refresh is ever attempted. _fetch is replaced with a raiser so that if one
+    is attempted anyway, the test fails loudly instead of quietly reaching the
+    network.
+    """
+
+    async def _no_network():
+        raise AssertionError("tests must not call the FX provider")
+
+    fx.reset_cache()
+    monkeypatch.setattr(fx, "_fetch", _no_network)
+    monkeypatch.setattr(
+        fx,
+        "_cache",
+        fx.Rates(
+            base=fx.BASE,
+            rates=dict(TEST_RATES),
+            fetched_at=datetime.now(UTC),
+            live=True,
+        ),
+    )
+    yield
+    fx.reset_cache()
 
 
 @pytest_asyncio.fixture
@@ -41,8 +88,35 @@ async def client():
         db.add_all([pizzas, drinks])
         await db.flush()
 
-        mushrooms = Topping(name="Mushrooms", kind=ToppingKind.veggie, price=Decimal("1.00"))
-        onions = Topping(name="Onions", kind=ToppingKind.veggie, price=Decimal("0.80"))
+        db.add_all(
+            [
+                # The two published demo codes, mirroring app/seed.py: one
+                # capped percentage and one fixed amount over a minimum.
+                Coupon(
+                    code="SLICE10", description="10% off, up to $6.",
+                    kind=CouponKind.percent, value=Decimal("10"),
+                    max_discount=Decimal("6.00"),
+                    starts_at=datetime.now(UTC) - timedelta(days=1),
+                    ends_at=datetime.now(UTC) + timedelta(days=30),
+                    is_public=True,
+                ),
+                Coupon(
+                    code="FIVEOFF", description="$5 off orders over $30.",
+                    kind=CouponKind.fixed, value=Decimal("5.00"),
+                    min_subtotal=Decimal("30.00"),
+                    starts_at=datetime.now(UTC) - timedelta(days=1),
+                    ends_at=datetime.now(UTC) + timedelta(days=30),
+                    is_public=True,
+                ),
+            ]
+        )
+
+        mushrooms = Topping(
+            name="Mushrooms", slug="mushrooms", kind=ToppingKind.veggie, price=Decimal("1.00")
+        )
+        onions = Topping(
+            name="Onions", slug="onions", kind=ToppingKind.veggie, price=Decimal("0.80")
+        )
         db.add_all(
             [
                 mushrooms,
@@ -51,12 +125,20 @@ async def client():
                     category_id=pizzas.id, name="Margherita", slug="margherita",
                     description="Tomato, mozzarella, basil.", base_price=Decimal("9.90"),
                     is_customizable=True, is_vegan=True, is_gluten_free=True,
+                    is_signature=True,
                 ),
                 Product(
                     # Pepperoni ships with Mushrooms as a default topping.
                     category_id=pizzas.id, name="Pepperoni", slug="pepperoni",
                     description="Pepperoni and mozzarella.", base_price=Decimal("11.90"),
                     is_customizable=True, is_gluten_free=True, default_toppings=[mushrooms],
+                    is_signature=True,
+                ),
+                Product(
+                    # A pizza, but not a signature: the blank base.
+                    category_id=pizzas.id, name="Build Your Own", slug="build-your-own",
+                    description="A base and nothing else.", base_price=Decimal("8.00"),
+                    is_customizable=True, is_gluten_free=True, is_signature=False,
                 ),
                 Product(
                     category_id=drinks.id, name="Coca-Cola", slug="coca-cola",

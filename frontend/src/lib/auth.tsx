@@ -8,6 +8,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>
   register: (email: string, password: string, fullName: string) => Promise<void>
   verifyOtp: (phone: string, code: string) => Promise<void>
+  signInWithProvider: (provider: 'google' | 'apple', credential: string) => Promise<void>
   logout: () => void
 }
 
@@ -46,6 +47,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await api.me())
   }
 
+  /** Sign in with Google or Apple.
+   *
+   *  `credential` is the provider's ID token, which the server verifies. With
+   *  no provider keys configured it is treated as a demo handle instead, so
+   *  the flow is exercisable end to end without a Google Cloud project. */
+  async function signInWithProvider(provider: 'google' | 'apple', credential: string) {
+    const { access_token } = await api.oauth(provider, credential)
+    storeToken(access_token)
+    setUser(await api.me())
+  }
+
   async function verifyOtp(phone: string, code: string) {
     const { access_token } = await api.verifyOtp(phone, code)
     storeToken(access_token)
@@ -58,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, verifyOtp, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, verifyOtp, signInWithProvider, logout }}>
       {children}
     </AuthContext.Provider>
   )

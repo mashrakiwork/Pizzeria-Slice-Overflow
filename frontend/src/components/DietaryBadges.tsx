@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Chip from './Chip'
 
 // Small pill badges marking an item as vegan and/or gluten-free. Used on menu
@@ -18,16 +19,17 @@ export default function DietaryBadges({
   glutenFreeLabel?: string
   className?: string
 }) {
+  const { t } = useTranslation()
   if (!vegan && !glutenFree) return null
   return (
     <div className={`flex flex-wrap gap-1.5 ${className}`}>
       {vegan && (
-        <Chip tone="vegan" size="xs" title="Vegan">
-          🌱 Vegan
+        <Chip tone="vegan" size="xs" title={t('product.veganTitle')}>
+          🌱 {t('product.vegan')}
         </Chip>
       )}
       {glutenFree && (
-        <Chip tone="gf" size="xs" title="Gluten-free">
+        <Chip tone="gf" size="xs" title={t('product.glutenFreeTitle')}>
           {glutenFreeLabel}
         </Chip>
       )}

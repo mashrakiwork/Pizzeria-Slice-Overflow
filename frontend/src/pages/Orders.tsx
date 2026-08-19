@@ -4,21 +4,30 @@ import { ChevronIcon, ScooterIcon } from '../components/Icons'
 import { ErrorBox, Spinner } from '../components/StateBlocks'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatClock, formatPrice } from '../lib/format'
+import { formatClock } from '../lib/format'
+import { useMoney } from '../lib/money'
 import type { Order } from '../lib/types'
 import { useFetch } from '../lib/useFetch'
 import { useLiveTracking } from '../lib/useLiveTracking'
+import { useLocale } from '../lib/i18n'
+import { formatDateTime } from '../lib/format'
+import { useTranslation } from 'react-i18next'
 
-const STAGE_LABEL: Record<string, string> = {
-  pending: 'Awaiting payment',
-  confirmed: 'Order confirmed',
-  preparing: 'In the oven',
-  out_for_delivery: 'On the way',
-  delivered: 'Delivered',
-  cancelled: 'Cancelled',
+// Keys off the server's stage identifiers, never its English labels, so the
+// tracker reads in whatever language the page is in.
+const STAGE_KEY: Record<string, string> = {
+  pending: 'tracking.stages.pending',
+  confirmed: 'tracking.stops.confirmed',
+  preparing: 'tracking.stops.preparing',
+  out_for_delivery: 'tracking.stops.out_for_delivery',
+  delivered: 'tracking.stops.delivered',
+  cancelled: 'tracking.stages.cancelled',
 }
 
 function OrderCard({ order }: { order: Order }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+  const { format } = useMoney()
   const live = useLiveTracking(order.tracking)
   const stage = live?.stage ?? order.status
   const active = live !== null && !live.delivered
@@ -35,7 +44,9 @@ function OrderCard({ order }: { order: Order }) {
         <div className="flex items-center gap-3 bg-flame/10 px-5 py-3">
           <ScooterIcon size={30} className="animate-wobble shrink-0 text-flame" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-cream">{STAGE_LABEL[stage] ?? stage}</p>
+            <p className="text-sm font-semibold text-cream">
+              {STAGE_KEY[stage] ? t(STAGE_KEY[stage]) : stage}
+            </p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raise">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear"
@@ -57,14 +68,14 @@ function OrderCard({ order }: { order: Order }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="font-display text-lg font-bold">
-              Order <span className="tabular">#{order.number}</span>
+              {t('orders.numberLabel')} <span className="tabular">#{order.number}</span>
             </h3>
-            <p className="text-sm text-muted">{new Date(order.created_at).toLocaleString()}</p>
+            <p className="text-sm text-muted">{formatDateTime(order.created_at, locale)}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!active && (
               <Chip tone={stage === 'delivered' ? 'vegan' : 'neutral'} size="xs">
-                {STAGE_LABEL[stage] ?? stage}
+                {STAGE_KEY[stage] ? t(STAGE_KEY[stage]) : stage}
               </Chip>
             )}
             <ChevronIcon size={18} className="text-muted" />
@@ -72,19 +83,27 @@ function OrderCard({ order }: { order: Order }) {
         </div>
 
         <p className="mt-3 truncate text-sm text-muted">
-          {order.items.map((it) => `${it.quantity}× ${it.name}`).join(' · ')}
+          {order.items.map((it, i) => (
+            <span key={`${it.name}-${i}`}>
+              {i > 0 && ' · '}
+              <bdi>{it.quantity}×</bdi> {it.name}
+            </span>
+          ))}
         </p>
 
         <div className="tabular mt-3 flex items-baseline justify-between border-t border-line pt-3">
           <span className="text-sm text-muted">
             {/* Count what was ordered, not how many lines it took, "1 item"
               * for two pizzas reads as a mistake. */}
-            {itemCount} item{itemCount === 1 ? '' : 's'}
+            <bdi>{t('orders.itemCount', { count: itemCount })}</bdi>
             {order.discount > 0 && (
-              <span className="text-basil"> · saved {formatPrice(order.discount)}</span>
+              <span className="text-basil">
+                {' · '}
+                <bdi>{t('orders.saved', { amount: format(order.discount) })}</bdi>
+              </span>
             )}
           </span>
-          <span className="text-base font-bold text-flame">{formatPrice(order.total)}</span>
+          <span className="text-base font-bold text-flame">{format(order.total)}</span>
         </div>
       </div>
     </Link>
@@ -92,6 +111,7 @@ function OrderCard({ order }: { order: Order }) {
 }
 
 export default function Orders() {
+  const { t } = useTranslation()
   const { user, loading: authLoading } = useAuth()
   const location = useLocation()
   const justPlaced = (location.state as { justPlaced?: string } | null)?.justPlaced
@@ -101,9 +121,9 @@ export default function Orders() {
   if (!user) {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="font-display text-2xl font-bold">Sign in to see your orders</h1>
+        <h1 className="font-display text-2xl font-bold">{t('orders.signInRequired')}</h1>
         <Link to="/login?next=/orders" className="btn btn-primary mt-6 px-6 py-3">
-          Sign in
+          {t('auth.signIn')}
         </Link>
       </div>
     )
@@ -111,7 +131,7 @@ export default function Orders() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="font-display text-3xl font-bold">Your orders</h1>
+      <h1 className="font-display text-3xl font-bold">{t('orders.title')}</h1>
 
       {justPlaced && (
         <Link
@@ -120,7 +140,7 @@ export default function Orders() {
         >
           <span className="text-lg">🎉</span>
           <span className="flex-1 text-sm font-semibold">
-            Order #{justPlaced} placed, track it live
+            {t('orders.justPlaced', { number: justPlaced })}
           </span>
           <ChevronIcon size={18} />
         </Link>
@@ -133,9 +153,9 @@ export default function Orders() {
         orders &&
         (orders.length === 0 ? (
           <div className="py-16 text-center text-muted">
-            <p>No orders yet.</p>
+            <p>{t('orders.empty')}</p>
             <Link to="/menu" className="btn btn-primary mt-4 px-6 py-3">
-              Start an order
+              {t('orders.startOrder')}
             </Link>
           </div>
         ) : (

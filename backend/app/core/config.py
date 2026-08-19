@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     # Surcharge for a gluten-free crust, added per pizza that opts into it.
     gluten_free_surcharge: float = 2.50
 
+    # --- Social sign-in (OpenID Connect) ---
+    # Leave blank to run a clearly-labelled demo provider instead of real
+    # Google/Apple sign-in, so the flow works with zero setup in dev. The demo
+    # path refuses to run when ENVIRONMENT=prod, see services/oauth.py.
+    google_client_id: str = ""
+    apple_client_id: str = ""
+
     # --- Demo affordances ---
     # This is a portfolio demo, so visitors can reroll the deal schedule and
     # fast-forward their own delivery instead of waiting half an hour. Set

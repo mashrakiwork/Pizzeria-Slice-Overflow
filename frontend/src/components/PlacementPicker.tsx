@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { PLACEMENTS, type Placement } from '../lib/toppingVisuals'
 
 // A tiny circle glyph showing where the topping goes. One fixed convention,
@@ -36,6 +37,7 @@ export default function PlacementPicker({
   value: Placement
   onChange: (p: Placement) => void
 }) {
+  const { t } = useTranslation()
   return (
     <div className="flex flex-wrap gap-1">
       {PLACEMENTS.map((p) => {
@@ -44,7 +46,7 @@ export default function PlacementPicker({
           <button
             key={p.key}
             type="button"
-            title={p.label}
+            title={t(p.label)}
             onClick={() => onChange(p.key)}
             className={`grid h-8 w-8 place-items-center rounded-lg border transition-colors ${
               active ? 'border-flame bg-flame' : 'border-line bg-raise hover:border-muted'

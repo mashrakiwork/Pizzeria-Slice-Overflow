@@ -9,6 +9,7 @@ two scripts turn the raw DCC exports into the web assets committed under
 | `obj_to_glb.py` | 3ds Max OBJ export (44k tris: board + pizza + feet) | `models/pizza.glb` (11k tris, pizza only) |
 | `pack_textures.py` | 1024px JPEG maps | `textures/pizza-*.webp` |
 | `make_pattern.py` | hand-drawn ink PNGs | `patterns/pizza-doodles.webp` |
+| `make_pizza_base.py` | a wooden-peel photo + `assets/pizza-base.png` | `assets/build-your-own.webp` |
 | `audit_menu.py` | `backend/app/seed.py` | a report, nothing written |
 
 `make_pattern.py` composites the hand-drawn doodles into the seamless tile used
@@ -44,9 +45,26 @@ Run them only when the source art changes:
 python tools/obj_to_glb.py frontend/public/models/pizza.glb
 python tools/pack_textures.py
 python tools/make_pattern.py
+python tools/make_pizza_base.py path/to/pizza_board.png
 ```
 
-Both take the source paths from constants at the top of the file.
+Most take their source paths from constants at the top of the file;
+`make_pizza_base.py` takes the board photo as an argument.
+
+`make_pizza_base.py` composites the Build Your Own pizza onto a photograph of a
+wooden pizza peel, because a bare render floating on a dark card reads as a
+missing image next to the photographed items. The peel photo is a source asset
+and is not committed (see below), so its path is passed on the command line.
+
+Two things it deliberately does not do:
+
+- **It does not touch `pizza-base.png`.** That transparent render has to keep
+  its alpha, because the pizza builder composites toppings onto the same file
+  (`components/PizzaCanvas.tsx`). The script refuses to run if that render is
+  passed as the board photo.
+- **It does not keep the photo's grey background.** The board is masked off its
+  backdrop onto pure white with a soft shadow, so the card shows a clean
+  product shot rather than a grey rectangle.
 
 ## Licensing
 

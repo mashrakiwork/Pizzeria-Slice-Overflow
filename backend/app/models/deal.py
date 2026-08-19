@@ -31,6 +31,8 @@ class Deal(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(120))
     description: Mapped[str] = mapped_column(Text, default="")
+    title_he: Mapped[str | None] = mapped_column(String(120), nullable=True, default=None)
+    description_he: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     image_url: Mapped[str] = mapped_column(String(500), default="")
     discount_percent: Mapped[int] = mapped_column()  # 0-100
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

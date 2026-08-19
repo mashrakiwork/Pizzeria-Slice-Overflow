@@ -93,18 +93,6 @@ def seconds_remaining(deal: Deal, now: datetime | None = None) -> int | None:
     return int((ends - now).total_seconds())
 
 
-def conditions(deal: Deal) -> list[str]:
-    """Human-readable unlock requirements, for display next to the offer."""
-    out: list[str] = []
-    if deal.min_quantity is not None:
-        out.append(f"{deal.min_quantity}+ items")
-    if deal.min_subtotal is not None:
-        out.append(f"Orders over ${deal.min_subtotal:.0f}")
-    if has_daypart(deal):
-        out.append(f"{deal.daypart_start_hour:02d}:00-{deal.daypart_end_hour:02d}:00 daily")
-    return out
-
-
 def matches_product(deal: Deal, product: Product) -> bool:
     """Whether the offer applies to this product at all."""
     return deal.product_id == product.id or deal.category_id == product.category_id
@@ -132,18 +120,42 @@ def discounted_price(base_price: Decimal, discount_percent: int) -> Decimal:
     return (base_price * factor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def best_deal_for(product: Product, deals: list[Deal]) -> Deal | None:
-    """The best of `deals` for `product`, or None.
+def best_deal_for(
+    product: Product, deals: list[Deal], line_total: Decimal | None = None
+) -> Deal | None:
+    """The single best offer for one line, or None.
 
-    `deals` is expected to be already filtered to what the basket has unlocked,
-    because a condition like "any two pizzas" depends on the whole basket and
-    cannot be judged from one product. Only one deal applies per line, the
-    biggest, so discounts never stack.
+    **Exactly one deal applies per line.** This is the rule that keeps the
+    engine honest, and it is what stops overlapping tiers from being farmed: a
+    basket of three pizzas satisfies both "any two pizzas, 10% off" and "three
+    or more, 15% off", and the line takes 15% rather than 25%. The tiers are
+    rungs on one ladder, not a set of coupons to collect.
+
+    `deals` must already be filtered to what the whole basket unlocked, because
+    a condition like "any two pizzas" cannot be judged from a single product.
+
+    Ranking is by **money saved on this line**, not by headline percentage.
+    With only percentage offers the two orders agree, but they stop agreeing
+    the moment a fixed-amount discount exists, and "the better deal" has always
+    meant the one that saves more. Ties fall back to the larger percentage and
+    then to the lower id, so the same basket always prices the same way instead
+    of depending on the order rows came back from the database.
     """
     applicable = [d for d in deals if matches_product(d, product)]
     if not applicable:
         return None
-    return max(applicable, key=lambda d: d.discount_percent)
+    # `d.id or 0`: an offer built in memory and not yet flushed has no id,
+    # and tie-breaking must not be the thing that crashes pricing.
+    if line_total is None:
+        return max(applicable, key=lambda d: (d.discount_percent, -(d.id or 0)))
+    return max(
+        applicable,
+        key=lambda d: (
+            line_discount(line_total, d.discount_percent),
+            d.discount_percent,
+            -(d.id or 0),
+        ),
+    )
 
 
 def line_discount(line_total: Decimal, discount_percent: int) -> Decimal:

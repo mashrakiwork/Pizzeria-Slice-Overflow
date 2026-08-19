@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_language
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.order import Order, OrderStatus, PaymentStatus
@@ -59,16 +59,19 @@ async def create_order(
     body: CheckoutIn,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    lang: str = Depends(get_language),
 ):
     try:
-        order = await build_order(db, user.id, body)
+        order = await build_order(db, user.id, body, lang)
     except CheckoutError as exc:
         raise HTTPException(422, str(exc)) from exc
 
     db.add(order)
     await db.flush()  # assign order.id before creating the payment intent
 
-    intent = await payments.create_payment_intent(order.total, order.id)
+    intent = await payments.create_payment_intent(
+        order.total_charged, order.id, order.currency
+    )
     order.payment_intent_id = intent["id"]
     await db.commit()
     await db.refresh(order)

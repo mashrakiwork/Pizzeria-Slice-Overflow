@@ -16,6 +16,7 @@ from sqlalchemy import delete
 
 from app.core.database import AsyncSessionLocal
 from app.models.category import Category
+from app.models.coupon import Coupon, CouponKind
 from app.models.deal import Deal
 from app.models.product import Product, product_default_toppings
 from app.models.topping import Topping, ToppingKind
@@ -75,7 +76,12 @@ _FALLBACK_PHOTO = "1513104890138-7c749659a591"
 # A couple of items are illustrated from our own assets rather than a stock
 # photo, because no stock shot says "a base, ready for whatever you want".
 _LOCAL_IMAGES = {
-    "build-your-own": "/assets/pizza-base.png",
+    # The board version, not the transparent render. pizza-base.png keeps its
+    # alpha because the builder composites toppings onto it, so the menu gets
+    # its own opaque image with the pizza sitting on a wooden surface, the way
+    # every photographed item on the menu does. Built by
+    # tools/make_pizza_base.py.
+    "build-your-own": "/assets/build-your-own.webp",
 }
 
 
@@ -169,28 +175,53 @@ PRODUCTS = [
      "Mixed greens, cucumber, tomato and a light vinaigrette.", "8.00", False, True, True),
 ]
 
-# (name, kind, price, is_vegan, is_gluten_free)
+# (name, slug, kind, price, is_vegan, is_gluten_free)
+#
+# The slug is the topping's language-independent identity. The builder picks
+# each topping's artwork from it, so the sprite stays correct whatever language
+# the name is displayed in.
 TOPPINGS = [
-    ("Extra Mozzarella", ToppingKind.cheese, "2.00", False, True),
-    ("Parmesan", ToppingKind.cheese, "2.00", False, True),
-    ("Feta", ToppingKind.cheese, "2.25", False, True),
-    ("Gorgonzola", ToppingKind.cheese, "2.25", False, True),
-    ("Pepperoni", ToppingKind.meat, "2.75", False, True),
-    ("Ham", ToppingKind.meat, "2.50", False, True),
-    ("Bacon", ToppingKind.meat, "2.75", False, True),
-    ("Grilled Chicken", ToppingKind.meat, "3.00", False, True),
-    ("Salami", ToppingKind.meat, "2.75", False, True),
-    ("Mushrooms", ToppingKind.veggie, "1.75", True, True),
-    ("Onions", ToppingKind.veggie, "1.25", True, True),
-    ("Bell Peppers", ToppingKind.veggie, "1.50", True, True),
-    ("Black Olives", ToppingKind.veggie, "1.50", True, True),
-    ("Cherry Tomatoes", ToppingKind.veggie, "1.50", True, True),
-    ("Jalapeños", ToppingKind.veggie, "1.25", True, True),
-    ("Sweet Corn", ToppingKind.veggie, "1.25", True, True),
-    ("Fresh Basil", ToppingKind.veggie, "1.25", True, True),
-    ("BBQ Sauce", ToppingKind.sauce, "1.00", True, True),
-    ("Garlic Sauce", ToppingKind.sauce, "1.00", False, True),  # creamy, dairy
+    ("Extra Mozzarella", "extra-mozzarella", ToppingKind.cheese, "2.00", False, True),
+    ("Parmesan", "parmesan", ToppingKind.cheese, "2.00", False, True),
+    ("Feta", "feta", ToppingKind.cheese, "2.25", False, True),
+    ("Gorgonzola", "gorgonzola", ToppingKind.cheese, "2.25", False, True),
+    ("Pepperoni", "pepperoni", ToppingKind.meat, "2.75", False, True),
+    ("Ham", "ham", ToppingKind.meat, "2.50", False, True),
+    ("Bacon", "bacon", ToppingKind.meat, "2.75", False, True),
+    ("Grilled Chicken", "grilled-chicken", ToppingKind.meat, "3.00", False, True),
+    ("Salami", "salami", ToppingKind.meat, "2.75", False, True),
+    ("Mushrooms", "mushrooms", ToppingKind.veggie, "1.75", True, True),
+    ("Onions", "onions", ToppingKind.veggie, "1.25", True, True),
+    ("Bell Peppers", "bell-peppers", ToppingKind.veggie, "1.50", True, True),
+    ("Black Olives", "black-olives", ToppingKind.veggie, "1.50", True, True),
+    ("Cherry Tomatoes", "cherry-tomatoes", ToppingKind.veggie, "1.50", True, True),
+    ("Jalapeños", "jalapenos", ToppingKind.veggie, "1.25", True, True),
+    ("Sweet Corn", "sweet-corn", ToppingKind.veggie, "1.25", True, True),
+    ("Fresh Basil", "fresh-basil", ToppingKind.veggie, "1.25", True, True),
+    ("BBQ Sauce", "bbq-sauce", ToppingKind.sauce, "1.00", True, True),
+    ("Garlic Sauce", "garlic-sauce", ToppingKind.sauce, "1.00", False, True),  # creamy, dairy
 ]
+
+# The kitchen's own recipes, shown in the home page's signature carousel.
+#
+# Build Your Own is deliberately absent. It is a pizza, but it is the blank
+# base you reach for when none of these is what you want, so presenting it as
+# a signature is a category error. It still appears on the menu, where it
+# belongs.
+SIGNATURE_SLUGS = {
+    "margherita",
+    "pepperoni",
+    "quattro-formaggi",
+    "veggie-supreme",
+    "bbq-chicken",
+    "ham-and-tomato",
+    "meat-lovers",
+    "spicy-diavola",
+    "truffle-mushroom",
+    "vegan-garden",
+    "vegan-bbq",
+    "marinara",
+}
 
 # Toppings each pizza ships with, the builder pre-loads exactly these. Every
 # pizza includes the signature toppings its name/description promises, and every
@@ -212,6 +243,120 @@ DEFAULT_TOPPINGS = {
 }
 
 
+# --- Hebrew menu copy ------------------------------------------------------
+# Kept as its own table, keyed by slug, rather than widening every tuple above.
+# The English list stays readable, and a missing translation is a missing key
+# rather than a blank slot in a nine-field tuple. Anything absent here falls
+# back to the English at read time (see app/core/i18n.py).
+
+CATEGORIES_HE = {
+    "pizzas": "פיצות",
+    "drinks": "משקאות",
+    "desserts": "קינוחים",
+    "sides": "מנות צד",
+}
+
+# slug -> (name, description)
+PRODUCTS_HE = {
+    "build-your-own": (
+        "בנו את שלכם",
+        "בצק נמתח ביד עם עגבניות סן מרצאנו ומוצרלה. כל השאר תלוי בכם.",
+    ),
+    "margherita": ("מרגריטה", "עגבניות סן מרצאנו, מוצרלה טרייה, בזיליקום ושמן זית."),
+    "pepperoni": ("פפרוני", "עמוסה בפפרוני פריך על מצע מוצרלה."),
+    "quattro-formaggi": ("קוואטרו פורמאג׳י", "מוצרלה, גורגונזולה, פרמזן ופטה."),
+    "veggie-supreme": ("ירקות עשירה", "פלפלים, פטריות, בצל, זיתים ותירס מתוק."),
+    "bbq-chicken": ("עוף ברביקיו", "עוף בגריל, בצל סגול ורוטב ברביקיו."),
+    "ham-and-tomato": (
+        "בשר מעושן ועגבניות",
+        "בשר מעושן, עגבניות שרי ומוצרלה. פשוט, כמו שצריך.",
+    ),
+    "meat-lovers": ("חובבי הבשר", "פפרוני, סלמי, בייקון ובשר מעושן. חלבון רציני."),
+    "spicy-diavola": ("דיאבולה חריפה", "סלמי חריף וחלפיניו עם בעיטה של צ׳ילי."),
+    "truffle-mushroom": ("פטריות וכמהין", "פטריות צלויות ומוצרלה, בתוספת שמן כמהין."),
+    "vegan-garden": (
+        "גן טבעוני",
+        "פלפלים, פטריות, עגבניות שרי ובזיליקום טרי. כולה צמחית.",
+    ),
+    "vegan-bbq": ("ברביקיו טבעוני", "רוטב ברביקיו מעושן, בצל מתוק ופלפלים. כולה צמחית."),
+    "marinara": (
+        "מרינרה",
+        "בלי גבינה, רק עגבניות סן מרצאנו, אורגנו, בזיליקום טרי וזיתים שחורים. טבעונית לגמרי.",
+    ),
+    "coca-cola": ("קוקה קולה", "פחית 330 מ״ל, מצוננת."),
+    "sprite": ("ספרייט", "פחית 330 מ״ל, מצוננת."),
+    "fresh-lemonade": ("לימונדה טרייה", "מהבית, מתוקה בעדינות."),
+    "sparkling-water": ("מים מוגזים", "בקבוק 500 מ״ל."),
+    "orange-juice": ("מיץ תפוזים", "סחוט טרי, 330 מ״ל."),
+    "iced-tea": ("אייס טי", "חליטה קרה, ממותק קלות, 400 מ״ל."),
+    "root-beer": ("רוט ביר קראפט", "מנה קטנה, מוגז במיוחד."),
+    "san-pellegrino": ("סן פלגרינו", "מים מינרליים מוגזים, 500 מ״ל."),
+    "tiramisu": ("טירמיסו", "ביסקוויטים ספוגים באספרסו, מסקרפונה וקקאו."),
+    "chocolate-lava-cake": ("עוגת שוקולד חמה", "לב נוזלי חם ואבקת וניל."),
+    "cheesecake": ("עוגת גבינה ניו יורקית", "קלאסיקה קרמית עם רוטב פירות יער."),
+    "cannoli": ("קנולי סיציליאני", "גלילים פריכים במילוי ריקוטה מתוקה ושבבי שוקולד."),
+    "raspberry-sorbet": ("סורבה פטל", "רענן, מרענן ובלי חלב."),
+    "garlic-bread": ("לחם שום", "אפוי בתנור עצים, חמאת שום ועשבי תיבול."),
+    "mozzarella-sticks": ("מקלות מוצרלה", "שישה מקלות עם רוטב מרינרה."),
+    "caesar-salad": ("סלט קיסר", "חסה רומאית, פרמזן, קרוטונים ורוטב קיסר."),
+    "chicken-wings": ("כנפי עוף", "שמונה כנפיים, בבאפלו או בברביקיו."),
+    "bruschetta": ("ברוסקטה", "לחם קלוי, עגבניות במרינדה, בזיליקום ושום."),
+    "garden-salad": ("סלט ירקות", "עלים ירוקים, מלפפון, עגבנייה וויניגרט קל."),
+}
+
+# English topping name -> Hebrew
+TOPPINGS_HE = {
+    "Extra Mozzarella": "מוצרלה נוספת",
+    "Parmesan": "פרמזן",
+    "Feta": "פטה",
+    "Gorgonzola": "גורגונזולה",
+    "Pepperoni": "פפרוני",
+    "Ham": "בשר מעושן",
+    "Bacon": "בייקון",
+    "Grilled Chicken": "עוף בגריל",
+    "Salami": "סלמי",
+    "Mushrooms": "פטריות",
+    "Onions": "בצל",
+    "Bell Peppers": "פלפלים",
+    "Black Olives": "זיתים שחורים",
+    "Cherry Tomatoes": "עגבניות שרי",
+    "Jalapeños": "חלפיניו",
+    "Sweet Corn": "תירס מתוק",
+    "Fresh Basil": "בזיליקום טרי",
+    "BBQ Sauce": "רוטב ברביקיו",
+    "Garlic Sauce": "רוטב שום",
+}
+
+# English deal title -> (title, description). No amounts in the copy: the
+# condition chips render the minimum in whatever currency the reader chose.
+DEALS_HE = {
+    "Happy Hour": (
+        "שעה שמחה",
+        "15% הנחה על כל הפיצות כל עוד החלון פתוח. הקדימו את עומס הערב.",
+    ),
+    "Family Night": (
+        "ערב משפחתי",
+        "20% הנחה על הפיצות כשהסל גדול מספיק. בנוי לארבעה, שורד בשניים.",
+    ),
+    "Chef's Pick: BBQ Chicken": (
+        "בחירת השף: עוף ברביקיו",
+        "הבחירה של השבוע ב-20% הנחה. בשבוע הבא היא ממשיכה הלאה.",
+    ),
+    "Plant-Powered Week": ("שבוע צמחי", "20% הנחה על הגן הטבעוני. צמחי וגאה."),
+    "Sweet Finish": ("סיום מתוק", "25% הנחה על הקינוחים בהזמנה גדולה מספיק. שמרו מקום."),
+    "Pizza Pair": ("זוג פיצות", "כל שתי פיצות, 10% הנחה על שתיהן. בלי קוד ובלי חלון זמן."),
+    "Party of Three": (
+        "שלישייה",
+        "שלוש פיצות ומעלה, 15% הנחה. להאכיל חבורה צריך לעלות פחות.",
+    ),
+    "Weekend Margherita Madness": (
+        "שיגעון מרגריטה בסופ״ש",
+        "25% הנחה על המרגריטה הקלאסית. מתחיל בקרוב!",
+    ),
+    "Launch Week Giveaway": ("מתנת שבוע הפתיחה", "15% הנחה על הכול לרגל הפתיחה."),
+}
+
+
 async def seed() -> None:
     now = datetime.now(UTC)
     async with AsyncSessionLocal() as db:
@@ -219,6 +364,7 @@ async def seed() -> None:
         # enforce ON DELETE CASCADE by default, so clear the association table
         # explicitly to keep re-seeding idempotent.
         await db.execute(delete(product_default_toppings))
+        await db.execute(delete(Coupon))
         await db.execute(delete(Deal))
         await db.execute(delete(Product))
         await db.execute(delete(Topping))
@@ -227,34 +373,40 @@ async def seed() -> None:
 
         categories: dict[str, Category] = {}
         for data in CATEGORIES:
-            cat = Category(**data)
+            cat = Category(**data, name_he=CATEGORIES_HE.get(data["slug"]))
             db.add(cat)
             categories[cat.slug] = cat
         await db.flush()  # assign category IDs
 
         products: dict[str, Product] = {}
         for cat_slug, name, slug, desc, price, customizable, vegan, gluten_free in PRODUCTS:
+            name_he, desc_he = PRODUCTS_HE.get(slug, (None, None))
             product = Product(
                 category_id=categories[cat_slug].id,
                 name=name,
                 slug=slug,
                 description=desc,
+                name_he=name_he,
+                description_he=desc_he,
                 base_price=Decimal(price),
                 image_url=img(slug),
                 is_available=True,
                 is_customizable=customizable,
                 is_vegan=vegan,
                 is_gluten_free=gluten_free,
+                is_signature=slug in SIGNATURE_SLUGS,
             )
             db.add(product)
             products[slug] = product
 
         toppings: dict[str, Topping] = {}
-        for name, kind, price, vegan, gluten_free in TOPPINGS:
+        for name, slug, kind, price, vegan, gluten_free in TOPPINGS:
             # Toppings are rendered as graphics in the pizza builder, not photos,
             # so no image URL is stored.
             topping = Topping(
                 name=name,
+                name_he=TOPPINGS_HE.get(name),
+                slug=slug,
                 kind=kind,
                 price=Decimal(price),
                 image_url="",
@@ -307,8 +459,8 @@ async def seed() -> None:
             Deal(
                 title="Family Night",
                 description=(
-                    "Spend $45 and take 20% off the pizzas. Built for four, "
-                    "survivable by two."
+                    "20% off the pizzas once the basket is big enough. Built "
+                    "for four, survivable by two."
                 ),
                 image_url=img("deal-meat"),
                 discount_percent=20,
@@ -342,7 +494,7 @@ async def seed() -> None:
             # already worth $30, so it adds to a basket instead of shrinking it.
             Deal(
                 title="Sweet Finish",
-                description="25% off dessert on orders over $30. Save room.",
+                description="25% off dessert on a large enough order. Save room.",
                 image_url=img("tiramisu"),
                 discount_percent=25,
                 starts_at=now - timedelta(hours=10),
@@ -395,6 +547,45 @@ async def seed() -> None:
                 category_id=pizzas_cat.id,
             ),
         ]
+        # Hebrew copy is attached by title rather than written into each Deal(),
+        # so the offers above stay readable as a list of intents.
+        for deal in deals:
+            title_he, description_he = DEALS_HE.get(deal.title, (None, None))
+            deal.title_he = title_he
+            deal.description_he = description_he
+
+        # Two published coupon codes, so the coupon field is testable without
+        # anyone having to invent a code. One percentage and one fixed amount,
+        # because they exercise different arithmetic: the percentage is capped
+        # so a large basket cannot turn it into an unbounded discount, and the
+        # fixed amount is floored at the remaining balance so it can never pay
+        # for the delivery fee.
+        coupons = [
+            Coupon(
+                code="SLICE10",
+                description="Ten percent off your order.",
+                description_he="עשרה אחוזי הנחה על ההזמנה.",
+                kind=CouponKind.percent,
+                value=Decimal("10"),
+                max_discount=Decimal("6.00"),
+                starts_at=now - timedelta(days=1),
+                ends_at=now + timedelta(days=365),
+                is_public=True,
+            ),
+            Coupon(
+                code="FIVEOFF",
+                description="A fixed amount off a larger order.",
+                description_he="הנחה קבועה בהזמנה גדולה.",
+                kind=CouponKind.fixed,
+                value=Decimal("5.00"),
+                min_subtotal=Decimal("30.00"),
+                starts_at=now - timedelta(days=1),
+                ends_at=now + timedelta(days=365),
+                is_public=True,
+            ),
+        ]
+        db.add_all(coupons)
+
         db.add_all(deals)
         await db.flush()
 
@@ -408,7 +599,7 @@ async def seed() -> None:
 
     print(
         f"Seeded {len(CATEGORIES)} categories, {len(PRODUCTS)} products, "
-        f"{len(TOPPINGS)} toppings, {len(deals)} deals."
+        f"{len(TOPPINGS)} toppings, {len(deals)} deals, {len(coupons)} coupons."
     )
 
 

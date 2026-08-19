@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useCart } from '../lib/cart'
@@ -17,24 +18,30 @@ interface Tab {
   badge?: boolean
 }
 
+// Keys, not text: this bar renders on every mobile screen, so a literal here
+// is the single most visible untranslated string in the app.
 const TABS: Tab[] = [
-  { to: '/', label: 'Home', Icon: HomeIcon, end: true },
-  { to: '/menu', label: 'Menu', Icon: MenuBookIcon },
-  { to: '/deals', label: 'Deals', Icon: TagIcon },
-  { to: '/cart', label: 'Cart', Icon: CartIcon, badge: true },
+  { to: '/', label: 'nav.home', Icon: HomeIcon, end: true },
+  { to: '/menu', label: 'nav.menu', Icon: MenuBookIcon },
+  { to: '/deals', label: 'nav.deals', Icon: TagIcon },
+  { to: '/cart', label: 'nav.cart', Icon: CartIcon, badge: true },
 ]
 
 export default function BottomTabs() {
   const { count } = useCart()
+  const { t } = useTranslation()
   const { user } = useAuth()
 
   const accountTab: Tab = user
-    ? { to: '/orders', label: 'Orders', Icon: UserIcon }
-    : { to: '/login', label: 'Sign in', Icon: UserIcon }
+    ? { to: '/orders', label: 'nav.orders', Icon: UserIcon }
+    : { to: '/login', label: 'nav.signIn', Icon: UserIcon }
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t('a11y.primaryNav')}
+      // Same reasoning as the header: the tab order stays Home, Menu, Deals,
+      // Cart, Account in both languages, so the cart never swaps corners.
+      dir="ltr"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/90 backdrop-blur-xl md:hidden"
       // Keeps the bar clear of the iOS home indicator.
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -67,12 +74,12 @@ export default function BottomTabs() {
                   >
                     <Icon size={21} />
                     {badge && count > 0 && (
-                      <span className="tabular absolute right-1/2 top-1 flex h-4 min-w-4 translate-x-3 items-center justify-center rounded-full bg-flame px-1 text-[0.6rem] font-bold text-charcoal">
+                      <span className="tabular absolute end-1/2 top-1 flex h-4 min-w-4 translate-x-3 items-center justify-center rounded-full bg-flame px-1 text-[0.6rem] font-bold text-charcoal">
                         {count}
                       </span>
                     )}
                   </span>
-                  <span className="w-full truncate text-center">{label}</span>
+                  <span className="w-full truncate text-center">{t(label)}</span>
                 </>
               )}
             </NavLink>

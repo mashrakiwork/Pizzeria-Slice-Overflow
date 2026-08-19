@@ -4,6 +4,7 @@ import { layoutToppings, spriteFor, type Placement } from '../lib/toppingVisuals
 export interface PizzaTopping {
   id: number
   name: string
+  slug: string
   placement: Placement
 }
 
@@ -11,9 +12,24 @@ export interface PizzaTopping {
 // across the chosen region of each topping.
 const BASE_IMG = '/assets/pizza-base.png'
 
+/**
+ * A topping's width as a percentage of the pizza's.
+ *
+ * Derived from the sizes this was tuned at: a 54px sprite on a 460px pizza.
+ * A percentage rather than a pixel count, because the pizza is drawn at very
+ * different widths on a phone and on a desktop and a topping has to stay in
+ * proportion to the pie. At a fixed 54px, shrinking the pizza for the phone
+ * layout left each piece taking a quarter of it.
+ *
+ * Expressed in CSS rather than measured with a ResizeObserver so it is right
+ * on the first paint, with no observer to wire up and nothing to re-render.
+ */
+const SPRITE_PERCENT = (54 / 460) * 100
+
 export default function PizzaCanvas({ toppings }: { toppings: PizzaTopping[] }) {
   // One shared layout so pieces from different toppings never stack.
   const layout = layoutToppings(toppings)
+
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[28.75rem] select-none">
       {/* Cheese base */}
@@ -29,9 +45,18 @@ export default function PizzaCanvas({ toppings }: { toppings: PizzaTopping[] }) 
           <span
             key={`${t.id}-${i}`}
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ top: `${pos.top}%`, left: `${pos.left}%` }}
+            // The percentage lives on this wrapper, not on the sprite. The
+            // wrapper is absolutely positioned, so its percentage resolves
+            // against the pizza; a percentage on the sprite would resolve
+            // against this wrapper's own content width, which is circular.
+            style={{
+              top: `${pos.top}%`,
+              left: `${pos.left}%`,
+              width: `${SPRITE_PERCENT}%`,
+            }}
           >
-            <ToppingSprite sprite={spriteFor(t.name)} size={54} />
+            {/* 100% of the wrapper, so each topping's own scale still applies. */}
+            <ToppingSprite sprite={spriteFor(t.slug)} size={100} unit="%" />
           </span>
         )),
       )}

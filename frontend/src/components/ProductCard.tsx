@@ -1,18 +1,23 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { useCart } from '../lib/cart'
-import { formatPrice } from '../lib/format'
+import { useMoney } from '../lib/money'
 import type { Product } from '../lib/types'
 import DietaryBadges from './DietaryBadges'
 
 export default function ProductCard({ product }: { product: Product }) {
+  const { t } = useTranslation()
   const { addItem } = useCart()
+  const { format } = useMoney()
   const navigate = useNavigate()
   const [added, setAdded] = useState(false)
 
   // For pizzas, the GF badge means "GF crust available" (chosen in the builder),
   // so only label non-customizable items as outright gluten-free here.
-  const gfBadgeLabel = product.is_customizable ? 'GF available' : 'GF'
+  const gfBadgeLabel = product.is_customizable
+    ? t('product.gfAvailable')
+    : t('product.glutenFree')
 
   function handleAdd() {
     addItem({
@@ -43,8 +48,8 @@ export default function ProductCard({ product }: { product: Product }) {
           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-        <span className="tabular absolute bottom-2 left-2 rounded-full bg-charcoal/80 px-2.5 py-1 text-sm font-bold text-flame backdrop-blur-sm sm:bottom-3 sm:left-3 sm:text-base">
-          {formatPrice(product.base_price)}
+        <span className="tabular absolute bottom-2 start-2 rounded-full bg-charcoal/80 px-2.5 py-1 text-sm font-bold text-flame backdrop-blur-sm sm:bottom-3 sm:start-3 sm:text-base">
+          {format(product.base_price)}
         </span>
       </div>
 
@@ -65,7 +70,11 @@ export default function ProductCard({ product }: { product: Product }) {
           onClick={customizable ? () => navigate(`/builder?base=${product.slug}`) : handleAdd}
           className="btn btn-primary shine mt-4 w-full px-4 py-2.5 text-sm"
         >
-          {customizable ? 'Customize' : added ? '✓ Added' : 'Add to cart'}
+          {customizable
+            ? t('product.customize')
+            : added
+              ? `✓ ${t('product.added')}`
+              : t('product.addToCart')}
         </button>
       </div>
     </article>
