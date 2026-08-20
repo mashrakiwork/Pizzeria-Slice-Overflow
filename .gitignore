@@ -28,3 +28,6 @@ Thumbs.db
 # Coverage
 .coverage
 htmlcov/
+
+# Claude Code local config
+.claude/
