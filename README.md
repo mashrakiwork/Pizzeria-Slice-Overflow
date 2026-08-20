@@ -1,145 +1,155 @@
-# 🍕 SliceOverflow. Full-Stack Pizza Ordering Platform
+# 🍕 SliceOverflow
 
-A production-style pizza ordering application built to demonstrate modern backend
-engineering: an **async FastAPI** API backed by **PostgreSQL**, with JWT + phone-OTP
-authentication, a conditional deals engine, live delivery tracking, a visual pizza
-builder, and a React/TypeScript storefront.
+A full-stack pizza ordering application: an async **FastAPI** backend with a
+**React + TypeScript** storefront. It covers a real ordering flow end to end,
+a menu, a visual pizza builder, a cart with server-authoritative pricing, a
+conditional deals and coupon engine, guest and social sign-in, checkout, and
+live delivery tracking, in English or Hebrew and priced in several currencies.
 
-> Built as a portfolio project with a focus on backend depth: clean architecture,
-> typed end to end, tested, containerized, and CI-verified.
+It runs with zero setup on SQLite, or against PostgreSQL via Docker.
+
+## Features
+
+- **Menu** with category, search, and vegan / gluten-free filtering.
+- **Visual pizza builder**: add and remove toppings, choose which half or
+  quarter each goes on, switch to a gluten-free crust, and watch the price and
+  a live pizza preview update as you go.
+- **Cart and checkout** with pricing recomputed on the server, never trusted
+  from the client. A pizza can be reopened from the cart to change it.
+- **Deals engine**: offers carry a condition (a daypart, a minimum basket, or a
+  quantity bundle) and the best applicable one is applied per line. **Coupon
+  codes** stack on top, applied to what the deals leave behind.
+- **Authentication**: email/password accounts, phone-OTP guest checkout, and
+  Sign in with Google and Apple (OpenID Connect).
+- **Live delivery tracking** with a derived stage machine and a moving map.
+- **Multi-currency** (USD, ILS, EUR, GBP) using live exchange rates.
+- **Internationalised**: English and Hebrew, with full right-to-left layout.
+- **Responsive**: a bottom tab bar on phones, and a scroll-driven 3D hero that
+  falls back to a still image where WebGL or motion is unavailable.
+- **Payments** via Stripe test mode, with a built-in mock provider so the full
+  flow runs with no keys.
 
 ## Tech stack
 
 | Layer     | Technologies |
 |-----------|--------------|
 | Backend   | Python 3.12+, FastAPI (async), SQLAlchemy 2.0 (async), Pydantic v2, Alembic |
-| Database  | PostgreSQL 17 (SQLite for zero-config local dev) |
-| Auth      | JWT access tokens, Argon2 password hashing, phone-number OTP guest flow |
-| Frontend  | React 19, TypeScript, Tailwind CSS v4, Vite |
-| Tooling   | Docker & Docker Compose, GitHub Actions CI, pytest, Ruff, oxlint |
+| Database  | PostgreSQL (SQLite for zero-config local dev) |
+| Auth      | JWT access tokens, Argon2 hashing, phone OTP, Google/Apple OpenID Connect |
+| Payments  | Stripe (test mode), with a mock provider fallback |
+| Frontend  | React 19, TypeScript, Tailwind CSS v4, Vite, i18next, three.js |
+| Tooling   | Docker Compose, pytest, Ruff, oxlint |
 
-## What's interesting in here
+## Getting started
 
-**Time is derived, never scheduled.** Neither the deals engine nor delivery
-tracking runs a background job. A deal's `is_active` and an order's current stage
-are both pure functions of stored values and the current clock, evaluated at read
-time. There is no worker to fall behind, no row that can go stale, and every test
-moves `now` instead of sleeping.
+### Prerequisites
 
-**Deals have conditions, because a discount that always applies is just a lower
-price.** Every offer asks for something in return, a minimum basket, or a
-daypart window, and the checkout applies them in two passes: price every line
-first, then judge the minimum-spend offers against the finished subtotal. The cart
-mirrors the same rule client-side and tells you how much more would unlock the
-next one.
+- Python 3.12+
+- Node.js 20+
+- Docker (optional, only for the PostgreSQL setup)
 
-**Prices are recomputed server-side, always.** The cart is treated as a request,
-never as a source of truth for money. The same pass re-validates dietary rules, so
-a tampered payload can't put bacon on a vegan pizza.
+### Run it (zero setup, SQLite)
 
-**Delivery is simulated, but honestly.** Each order draws its prep and ride times
-once, when payment settles. Roughly one in five overshoots the 30-minute promise.
-`is_late` is then a fact about those numbers rather than a second coin flip. The
-storefront ticks the tracker locally off the timestamps it was already sent, so a
-live delivery costs zero polling.
-
-**The 3D hero is real, and it degrades rather than disappearing.** The home page
-renders an actual 11k-triangle pizza model with its own albedo, normal and
-roughness maps, lowering itself into a branded box as you scroll, on a phone as
-well as a desktop, laid out for the screen it is on. three.js and the assets
-live behind a dynamic import, so the main bundle is unchanged at ~99 kB gzipped. Phones take half-resolution textures. The still and the scene cross-fade only
-once every asset is loaded *and* a first frame is drawn, so nothing is ever seen
-popping into place. The quality tier is picked from device hints and then
-corrected by a frame-time probe, dropping to a 46 kB still under
-`prefers-reduced-motion`, when WebGL is unavailable, or when the device measures
-too slow. Scroll drives one number. The render loop eases towards it, so a wheel
-notch, a large jump on a short track, reads as continuous motion. See
-[`tools/`](tools/) for the asset pipeline.
-
-**Dark pages band, so this one has no gradients.** Every large soft ramp here
-ran between two near-black colours, which 8-bit output cannot resolve, it
-quantises into stripes however gentle the ramp is. Rather than chase it, the
-alternating section tints and background washes were removed outright and
-replaced with a seamless tile of hand-drawn pizza doodles whose *alpha* is
-masked toward the middle of the viewport. Fading a texture's opacity has no
-large flat field of nearly-equal values to quantise, so there is nothing left to
-band. A couple of percent of grain over the top finishes it. The drawings are
-black ink on white; `tools/make_pattern.py` turns their luminance into alpha so
-they become light strokes on nothing, which is what a dark page needs.
-
-## Quick start
-
-### Option A, zero setup (SQLite, no Docker)
+Backend:
 
 ```bash
-cd backend && python -m venv .venv && .venv/Scripts/activate && pip install -e ".[dev]" && python -m app.seed && uvicorn app.main:app --reload
+cd backend
+python -m venv .venv && .venv/Scripts/activate   # macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]"
+python -m app.seed
+uvicorn app.main:app --reload
 ```
 
-Then, in a second terminal:
+Frontend, in a second terminal:
 
 ```bash
-cd frontend && npm install && npm run dev
+cd frontend
+npm install
+npm run dev
 ```
 
-The storefront comes up on http://localhost:5188 and the interactive API docs on
+The storefront is then at http://localhost:5188 and the interactive API docs at
 http://localhost:8000/docs. On Windows, `launch.bat` starts both at once.
 
-### Option B, production-like (PostgreSQL via Docker)
+### Run it (PostgreSQL via Docker)
 
 ```bash
 docker compose up --build
 ```
 
-The API comes up on http://localhost:8000 backed by PostgreSQL, with migrations
-applied automatically on startup.
+The API comes up on http://localhost:8000, backed by PostgreSQL, with
+migrations applied automatically on startup.
 
-### Tests and linting
+## Testing
 
 ```bash
-cd backend && python -m pytest -q && python -m ruff check .
+cd backend
+python -m pytest -q
+python -m ruff check .
 ```
+
+```bash
+cd frontend
+npx tsc -b
+npx oxlint src
+```
+
+## Configuration
+
+Settings are read from environment variables (or a `.env` file); see
+[`.env.example`](.env.example) for the full list. Everything has a working
+default, so no configuration is needed to run locally.
+
+- **Payments** — leave `STRIPE_SECRET_KEY` blank to use the mock provider. Set
+  Stripe test keys to exercise real card confirmation.
+- **Social sign-in** — leave `GOOGLE_CLIENT_ID` / `APPLE_CLIENT_ID` blank to use
+  a clearly-labelled demo provider (which refuses to run when
+  `ENVIRONMENT=prod`). Set the public client IDs to enable real sign-in.
+- **Database** — defaults to a local SQLite file; set `DATABASE_URL` to point at
+  PostgreSQL.
 
 ## Project structure
 
 ```
 Pizzeria-Slice-Overflow/
-├── backend/            # FastAPI application
+├── backend/              # FastAPI application
 │   └── app/
-│       ├── core/       # config, database, security
-│       ├── models/     # SQLAlchemy ORM models
-│       ├── schemas/    # Pydantic request/response models
-│       ├── api/        # route handlers
-│       └── services/   # business logic (pricing, deals, tracking, auth)
-├── frontend/           # React + TypeScript storefront
-├── tools/              # asset pipeline (OBJ -> GLB, textures, background tile)
-├── docker-compose.yml  # PostgreSQL + backend
+│       ├── core/         # config, database, security, i18n
+│       ├── models/       # SQLAlchemy ORM models
+│       ├── schemas/      # Pydantic request/response models
+│       ├── api/routes/   # route handlers
+│       └── services/     # business logic: pricing, deals, coupons, tracking, fx, auth
+├── frontend/             # React + TypeScript storefront
+│   └── src/
+│       ├── pages/        # one component per route
+│       ├── components/   # shared UI
+│       ├── lib/          # cart, money, i18n, API client
+│       └── locales/      # English and Hebrew catalogues
+├── tools/                # asset pipeline (3D model, textures, images)
+├── docker-compose.yml    # PostgreSQL + backend
 └── README.md
 ```
 
-## Demo affordances
+## Maintenance
 
-This is a demo, so two things are deliberately in the visitor's hands. Both are
-switched off by setting `DEMO_ACTIONS_ENABLED=false`.
+**Reset customer data.** `purge-data.bat` (Windows) or `python -m app.purge`
+deletes every user account, all of their orders, and all one-time login codes,
+while leaving the menu intact. It cannot be undone; the `.bat` asks for
+confirmation first.
 
-- **Refresh the deals** (`POST /api/deals/refresh`) reschedules the existing
-  offers around the present moment. Offers expiring on their own is the point of
-  the engine, and the reason a demo left running for a week shows an empty page.
-  It never creates, edits or deletes an offer, and still leaves one upcoming and
-  one just expired.
-- **Skip the wait** (`POST /api/orders/{number}/rush`) fast-forwards your own
-  order, by rewinding its start so it has genuinely been travelling long enough
-  to reach the next stage. Nobody reviews a portfolio project by watching a
-  30-minute timer.
+**Demo affordances.** Because this is a demo, two normally-automatic things are
+put in the visitor's hands, both disabled by setting
+`DEMO_ACTIONS_ENABLED=false`:
 
-## Features
+- *Refresh the deals* reschedules the existing offers around the present moment,
+  so a demo left running for a week does not show an empty offers page.
+- *Skip the wait* fast-forwards your own order instead of watching a 30-minute
+  delivery timer.
 
-- [x] Project scaffold, config, async DB layer, health check, Docker/CI setup
-- [x] Domain models + migrations (menu, toppings, deals, users, orders)
-- [x] Menu API with category, search and dietary filtering
-- [x] Deals engine: validity windows, dayparts, minimum-spend conditions
-- [x] Auth: JWT accounts + phone-OTP guest checkout
-- [x] Cart + checkout with authoritative server-side pricing (Stripe test mode)
-- [x] Live delivery tracking with a derived stage machine
-- [x] React storefront: home, menu, visual pizza builder, cart, orders, about, support
-- [x] Responsive design, a bottom tab bar on mobile, inline navigation on desktop
-- [ ] Live deployment
+## Notes
+
+This is a portfolio project, not a real restaurant. Payments run in test mode,
+delivery is simulated, and no real orders are fulfilled. Some source assets
+(the 3D model, its textures, and photography) are third-party and are not
+committed to the repository; only the derived web versions are, and the tools
+that produce them live in [`tools/`](tools/).
