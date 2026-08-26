@@ -35,6 +35,14 @@ if not exist "%ROOT%frontend\node_modules" (
   exit /b 1
 )
 
+:: Refuse to start on top of an instance that is already running. The second
+:: backend cannot bind the port, so its window would close on a stack trace
+:: while the storefront kept talking to the first one.
+call :check_port 8000 "the backend"
+if errorlevel 1 exit /b 1
+call :check_port 5188 "the storefront"
+if errorlevel 1 exit /b 1
+
 echo =========================================
 echo 1. Starting FastAPI backend...
 echo =========================================
@@ -62,3 +70,21 @@ echo.
 echo Your phone has to be on the same Wi-Fi. If Windows asks about the
 echo firewall for Node.js, allow it on Private networks.
 echo =========================================
+
+goto :eof
+
+:check_port
+:: %1 = port, %2 = what normally listens there
+set "PORTBUSY="
+for /f %%P in ('netstat -an ^| findstr /r /c:":%~1 " ^| findstr LISTENING') do set "PORTBUSY=1"
+if defined PORTBUSY (
+  echo.
+  echo ERROR: port %~1 is already in use, so %~2 cannot start.
+  echo.
+  echo SliceOverflow is most likely already running - look for its windows and
+  echo close them, then start this again.
+  echo.
+  pause
+  exit /b 1
+)
+exit /b 0

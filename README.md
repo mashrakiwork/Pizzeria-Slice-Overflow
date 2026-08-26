@@ -73,7 +73,8 @@ launch.bat
 
 That opens the backend and the storefront in their own windows. The storefront
 is at http://localhost:5188 and the interactive API docs at
-http://localhost:8000/docs. Closing the two windows stops the app.
+http://localhost:8000/docs. Closing the two windows stops the app; if it says a
+port is already in use, an instance is still running somewhere.
 
 `launch-mobile.bat` does the same but also exposes the storefront to your local
 network, so you can open it on your phone; the frontend window prints the
