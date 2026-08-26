@@ -70,8 +70,10 @@ export default function Menu() {
         </Reveal>
 
         {/* Search first: on a phone it is the fastest route to a known item,
-         * and it is the one control that deserves full width. */}
-        <div className="mt-8">
+         * so it fills the width there. Past that it is capped and centred -
+         * a full-shell input reads as a page-wide banner rather than a field,
+         * and lines up with the category rail underneath. */}
+        <div className="mx-auto mt-8 max-w-xl">
           <label className="relative block">
             <span className="sr-only">{t('menu.search')}</span>
             <SearchIcon
