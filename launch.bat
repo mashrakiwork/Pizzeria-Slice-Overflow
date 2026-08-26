@@ -16,11 +16,10 @@ set "PY=%ROOT%backend\.venv\Scripts\python.exe"
 
 if not exist "%PY%" (
   echo.
-  echo ERROR: no Python virtualenv found at %ROOT%backend\.venv
+  echo ERROR: the project has not been set up yet - no virtualenv at
+  echo   %ROOT%backend\.venv
   echo.
-  echo Create it once, from this folder:
-  echo     py -m venv backend\.venv
-  echo     backend\.venv\Scripts\python.exe -m pip install -e backend
+  echo Run setup.bat once, then start this again.
   echo.
   pause
   exit /b 1
@@ -28,8 +27,9 @@ if not exist "%PY%" (
 
 if not exist "%ROOT%frontend\node_modules" (
   echo.
-  echo ERROR: frontend dependencies are not installed.
-  echo Run "npm install" inside %ROOT%frontend
+  echo ERROR: the frontend dependencies are not installed.
+  echo.
+  echo Run setup.bat once, then start this again.
   echo.
   pause
   exit /b 1

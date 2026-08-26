@@ -6,7 +6,8 @@ a menu, a visual pizza builder, a cart with server-authoritative pricing, a
 conditional deals and coupon engine, guest and social sign-in, checkout, and
 live delivery tracking, in English or Hebrew and priced in several currencies.
 
-It runs with zero setup on SQLite, or against PostgreSQL via Docker.
+It needs no configuration to run: `setup.bat` prepares it and `launch.bat`
+starts it, on SQLite by default or against PostgreSQL via Docker.
 
 ## Features
 
@@ -45,18 +46,54 @@ It runs with zero setup on SQLite, or against PostgreSQL via Docker.
 ### Prerequisites
 
 - Python 3.12+
-- Node.js 20+
+- Node.js 20.19+ or 22.12+
 - Docker (optional, only for the PostgreSQL setup)
 
-### Run it (zero setup, SQLite)
+### Windows: `setup.bat`, then `launch.bat`
 
-Backend:
+**Run `setup.bat` once after cloning.** It prepares everything the project
+needs to run and nothing about it is specific to one machine, so it works
+wherever the repository was cloned to:
+
+- checks that Python and Node.js are installed and new enough, and says what
+  to install if they are not,
+- creates the Python virtualenv in `backend/.venv`,
+- installs the backend and frontend dependencies,
+- creates the database and fills it with the starter menu.
+
+It needs an internet connection the first time and takes a few minutes, mostly
+spent downloading packages. If a step fails it stops there and explains why
+rather than leaving a half-built project behind.
+
+Then start the app:
+
+```
+launch.bat
+```
+
+That opens the backend and the storefront in their own windows. The storefront
+is at http://localhost:5188 and the interactive API docs at
+http://localhost:8000/docs. Closing the two windows stops the app.
+
+`launch-mobile.bat` does the same but also exposes the storefront to your local
+network, so you can open it on your phone; the frontend window prints the
+address to use.
+
+`setup.bat` is safe to run again, and it is worth running after pulling changes
+that add a dependency or a database migration. It keeps the virtualenv it
+already made, updates the dependencies, applies any new migrations, and leaves
+a database that already has a menu untouched.
+
+### macOS / Linux
+
+The `.bat` files are Windows-only; the equivalent steps are:
 
 ```bash
 cd backend
-python -m venv .venv && .venv/Scripts/activate   # macOS/Linux: source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-python -m app.seed
+alembic upgrade head          # create the database schema
+python -m app.seed            # fill in the starter menu
 uvicorn app.main:app --reload
 ```
 
@@ -67,9 +104,6 @@ cd frontend
 npm install
 npm run dev
 ```
-
-The storefront is then at http://localhost:5188 and the interactive API docs at
-http://localhost:8000/docs. On Windows, `launch.bat` starts both at once.
 
 ### Run it (PostgreSQL via Docker)
 
@@ -96,9 +130,9 @@ npx oxlint src
 
 ## Configuration
 
-Settings are read from environment variables (or a `.env` file); see
-[`.env.example`](.env.example) for the full list. Everything has a working
-default, so no configuration is needed to run locally.
+Settings are read from environment variables, or from `backend/.env` if you
+create one; see [`.env.example`](.env.example) for the full list. Everything
+has a working default, so no configuration is needed to run locally.
 
 - **Payments** — leave `STRIPE_SECRET_KEY` blank to use the mock provider. Set
   Stripe test keys to exercise real card confirmation.
@@ -126,6 +160,10 @@ Pizzeria-Slice-Overflow/
 │       ├── lib/          # cart, money, i18n, API client
 │       └── locales/      # English and Hebrew catalogues
 ├── tools/                # asset pipeline (3D model, textures, images)
+├── setup.bat             # one-time setup for a fresh clone
+├── launch.bat            # start the backend and the storefront
+├── launch-mobile.bat     # the same, reachable from your phone
+├── purge-data.bat        # delete all customer data
 ├── docker-compose.yml    # PostgreSQL + backend
 └── README.md
 ```

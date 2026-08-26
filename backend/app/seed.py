@@ -9,10 +9,11 @@ below was visually verified to match the item it represents. See CREDITS.md.
 """
 
 import asyncio
+import sys
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 
 from app.core.database import AsyncSessionLocal
 from app.models.category import Category
@@ -357,9 +358,16 @@ DEALS_HE = {
 }
 
 
-async def seed() -> None:
+async def seed(if_empty: bool = False) -> None:
     now = datetime.now(UTC)
     async with AsyncSessionLocal() as db:
+        if if_empty and await db.scalar(select(func.count()).select_from(Category)):
+            # setup.bat calls this on every run. An existing menu is left
+            # alone: orders reference its products, so re-seeding a database
+            # already in use would strand them.
+            print("Menu is already seeded, leaving it as it is.")
+            return
+
         # Clear existing data (order matters due to foreign keys). SQLite doesn't
         # enforce ON DELETE CASCADE by default, so clear the association table
         # explicitly to keep re-seeding idempotent.
@@ -604,4 +612,6 @@ async def seed() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(seed())
+    # --if-empty seeds only a database that has no menu yet, which is what
+    # makes setup.bat safe to run a second time.
+    asyncio.run(seed(if_empty="--if-empty" in sys.argv))

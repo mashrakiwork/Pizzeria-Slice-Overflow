@@ -8,8 +8,8 @@ set "PY=%ROOT%backend\.venv\Scripts\python.exe"
 
 if not exist "%PY%" (
   echo.
-  echo ERROR: no Python virtualenv found at %ROOT%backend\.venv
-  echo Create it with:  py -m venv backend\.venv
+  echo ERROR: the project has not been set up yet.
+  echo Run setup.bat once, then start this again.
   echo.
   pause
   exit /b 1
