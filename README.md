@@ -73,17 +73,36 @@ launch.bat
 
 That opens the backend and the storefront in their own windows. The storefront
 is at http://localhost:5188 and the interactive API docs at
-http://localhost:8000/docs. Closing the two windows stops the app; if it says a
-port is already in use, an instance is still running somewhere.
+http://localhost:8000/docs.
 
-`launch-mobile.bat` does the same but also exposes the storefront to your local
-network, so you can open it on your phone; the frontend window prints the
-address to use.
+To stop them:
+
+```
+stop.bat
+```
+
+Closing both windows stops the app just as well, but a server can outlive its
+window - a window closed the wrong way, or a reload worker left behind - and
+then the next `launch.bat` refuses to start because the port is still taken.
+`stop.bat` is the reliable way out: it closes the windows `launch.bat` opened,
+stops any backend or storefront still running **from this folder**, and reports
+whether ports 8000 and 5188 ended up free. It never touches Python or Node work
+belonging to anything else on the machine.
 
 `setup.bat` is safe to run again, and it is worth running after pulling changes
 that add a dependency or a database migration. It keeps the virtualenv it
 already made, updates the dependencies, applies any new migrations, and leaves
 a database that already has a menu untouched.
+
+In summary:
+
+| Script | What it is for |
+|--------|----------------|
+| `setup.bat` | Prepare a freshly cloned copy. Run once, then again after a pull that adds dependencies or migrations. |
+| `launch.bat` | Start the backend and the storefront for local work. |
+| `launch-mobile.bat` | The same, but also reachable from your phone: it exposes the storefront to your local network and the frontend window prints the address to open. Your phone has to be on the same Wi-Fi. |
+| `stop.bat` | Stop both servers and free their ports. |
+| `purge-data.bat` | Delete every customer account and order, keeping the menu. Asks for confirmation; cannot be undone. |
 
 ### macOS / Linux
 
@@ -164,6 +183,7 @@ Pizzeria-Slice-Overflow/
 ├── setup.bat             # one-time setup for a fresh clone
 ├── launch.bat            # start the backend and the storefront
 ├── launch-mobile.bat     # the same, reachable from your phone
+├── stop.bat              # stop both servers
 ├── purge-data.bat        # delete all customer data
 ├── docker-compose.yml    # PostgreSQL + backend
 └── README.md
