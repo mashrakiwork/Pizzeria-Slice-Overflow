@@ -6,14 +6,21 @@ PostgreSQL simply by setting DATABASE_URL, see .env.example.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Anchor every on-disk path to this file's own location instead of the process
+# working directory, so the app behaves identically whether it is started from
+# the repo root, from backend/, or by a service manager with its own cwd.
+# config.py lives at backend/app/core/, so two levels up is backend/.
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -27,7 +34,9 @@ class Settings(BaseSettings):
     # Default is a zero-config async SQLite file so the project runs instantly.
     # In Docker / production this is overridden with a PostgreSQL URL, e.g.
     #   postgresql+psycopg://pizzeria:pizzeria@db:5432/pizzeria
-    database_url: str = "sqlite+aiosqlite:///./dev.db"
+    # Absolute (derived from BACKEND_DIR) so the same dev.db is used no
+    # matter which directory the server was launched from.
+    database_url: str = f"sqlite+aiosqlite:///{(BACKEND_DIR / 'dev.db').as_posix()}"
 
     # --- Auth / security ---
     # NOTE: override in production via the JWT_SECRET env var (use 32+ bytes).
