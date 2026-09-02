@@ -7,16 +7,13 @@ import ProductCard from '../components/ProductCard'
 import Reveal from '../components/Reveal'
 import { ErrorBox, SectionHeading, Spinner } from '../components/StateBlocks'
 import { api } from '../lib/api'
-import { useFetch } from '../lib/useFetch'
+import { useApiData } from '../lib/useFetch'
 
 // 3 cards per row × 4 rows on desktop.
 const PER_PAGE = 12
 
 export default function Menu() {
-  const { t, i18n } = useTranslation()
-  // Menu copy is translated server-side, so the language is a fetch input:
-  // switching it has to re-request, not just re-render the previous payload.
-  const lang = i18n.resolvedLanguage
+  const { t } = useTranslation()
   const [category, setCategory] = useState<string>('')
   const [search, setSearch] = useState('')
   const [vegan, setVegan] = useState(false)
@@ -24,12 +21,12 @@ export default function Menu() {
   const [page, setPage] = useState(1)
   const gridTop = useRef<HTMLDivElement>(null)
 
-  const { data: categories } = useFetch(() => api.categories(), [lang])
+  const { data: categories } = useApiData(() => api.categories())
   const {
     data: products,
     loading,
     error,
-  } = useFetch(
+  } = useApiData(
     () =>
       api.products({
         category: category || undefined,
@@ -37,7 +34,7 @@ export default function Menu() {
         vegan: vegan || undefined,
         gluten_free: glutenFree || undefined,
       }),
-    [category, search, vegan, glutenFree, lang],
+    [category, search, vegan, glutenFree],
   )
 
   const tabs = [{ slug: '', name: t('menu.all') }, ...(categories ?? [])]
@@ -61,7 +58,7 @@ export default function Menu() {
       {/* One soft pool of light behind the header. No linear ramp: a wide
         * gradient across a near-black page is what shows as banding. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[27.5rem]" aria-hidden="true">
-        <div className="absolute start-1/2 top-[-12rem] h-80 w-[30rem] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
+        <div className="absolute start-1/2 top-[-12rem] h-80 w-[30rem] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl rtl:translate-x-1/2" />
       </div>
 
       <div className="mx-auto max-w-shell px-4 py-12">

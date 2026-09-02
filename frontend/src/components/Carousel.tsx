@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ChevronIcon } from './Icons'
 
 // A horizontal, snap-scrolling row of cards with prev/next arrows. Shows 1 card
 // on mobile, 2 on sm, 3 on lg, matching the old static grids, and lets the
@@ -57,12 +58,15 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
       {scrollable && (
         <button
           type="button"
-          aria-label={t('a11y.scrollLeft')}
+          aria-label={t('a11y.scrollPrevious')}
           onClick={() => nudge(-1)}
           disabled={!canPrev}
           className={`${arrow} start-0`}
         >
-          <Chevron dir="left" />
+          {/* rotate-180 on the shared chevron rather than a second glyph: the
+            * icon already mirrors for RTL, so "previous" stays previous and
+            * only its side of the carousel changes. */}
+          <ChevronIcon size={20} className="rotate-180" />
         </button>
       )}
 
@@ -83,36 +87,14 @@ export default function Carousel({ children }: { children: ReactNode[] }) {
       {scrollable && (
         <button
           type="button"
-          aria-label={t('a11y.scrollRight')}
+          aria-label={t('a11y.scrollNext')}
           onClick={() => nudge(1)}
           disabled={!canNext}
           className={`${arrow} end-0`}
         >
-          <Chevron dir="right" />
+          <ChevronIcon size={20} />
         </button>
       )}
     </div>
-  )
-}
-
-function Chevron({ dir }: { dir: 'left' | 'right' }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.25"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`transition-transform duration-200 group-hover:-translate-x-px group-active:translate-x-0 ${
-        dir === 'right' ? 'rtl:-scale-x-100' : 'ltr:scale-x-100 rtl:-scale-x-100'
-      }`}
-      style={dir === 'right' ? { transform: 'scaleX(-1)' } : undefined}
-      aria-hidden="true"
-    >
-      <path d="M15 5l-7 7 7 7" />
-    </svg>
   )
 }

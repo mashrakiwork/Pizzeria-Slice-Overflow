@@ -1,5 +1,7 @@
-// Page navigation shared by the top and bottom of a list. Both instances are
 import { useTranslation } from 'react-i18next'
+import { ChevronIcon } from './Icons'
+
+// Page navigation shared by the top and bottom of a list. Both instances are
 // driven by the same `page`/`onChange`, so they stay in sync for free.
 //
 // The row always anchors the first and last page, with a window of ±SIBLINGS
@@ -44,7 +46,10 @@ export default function Pagination({
         disabled={page === 1}
         aria-label={t('a11y.previousPage')}
       >
-        ‹
+        {/* A mirroring icon, not a "‹" character. The literal points left in
+          * every language, so on a Hebrew page "previous" pointed at the next
+          * page and "next" at the previous one. */}
+        <ChevronIcon size={16} className="rotate-180" />
       </button>
 
       {pageWindow(page, pageCount).map((item, i) =>
@@ -76,7 +81,7 @@ export default function Pagination({
         disabled={page === pageCount}
         aria-label={t('a11y.nextPage')}
       >
-        ›
+        <ChevronIcon size={16} />
       </button>
     </nav>
   )

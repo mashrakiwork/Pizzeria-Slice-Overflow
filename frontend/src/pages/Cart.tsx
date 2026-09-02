@@ -4,7 +4,7 @@ import CouponPanel from '../components/CouponPanel'
 import { api } from '../lib/api'
 import { stashEditDraft, unitPrice, useCart, type CartItem, type LockedDeal } from '../lib/cart'
 import { useMoney } from '../lib/money'
-import { useFetch } from '../lib/useFetch'
+import { useApiData } from '../lib/useFetch'
 import { useTranslation } from 'react-i18next'
 
 const DELIVERY_FEE = 2.5
@@ -27,7 +27,7 @@ export function UnlockNudge({ deal }: { deal: LockedDeal }) {
 }
 
 export default function Cart() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { format, formatSigned } = useMoney()
   const { items, subtotal, discount, setQuantity, removeItem, dealFor, nextUnlock, coupon, setCoupon, couponDiscount } =
@@ -38,7 +38,7 @@ export default function Cart() {
   // it should read in the current language: look each topping up by its
   // language-independent slug and show the live name, falling back to the
   // stored one for baskets saved before slugs existed.
-  const { data: liveToppings } = useFetch(() => api.toppings(), [i18n.resolvedLanguage])
+  const { data: liveToppings } = useApiData(() => api.toppings())
   const liveName = useMemo(() => {
     const map = new Map<string, string>()
     liveToppings?.forEach((top) => map.set(top.slug, top.name))

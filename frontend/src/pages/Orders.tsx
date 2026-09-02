@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth'
 import { formatClock } from '../lib/format'
 import { useMoney } from '../lib/money'
 import type { Order } from '../lib/types'
-import { useFetch } from '../lib/useFetch'
+import { useApiData } from '../lib/useFetch'
 import { useLiveTracking } from '../lib/useLiveTracking'
 import { useLocale } from '../lib/i18n'
 import { formatDateTime } from '../lib/format'
@@ -49,7 +49,7 @@ function OrderCard({ order }: { order: Order }) {
             </p>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raise">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear"
+                className="h-full rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear rtl:bg-gradient-to-l"
                 style={{ width: `${live.progress * 100}%` }}
               />
             </div>
@@ -68,7 +68,7 @@ function OrderCard({ order }: { order: Order }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="font-display text-lg font-bold">
-              {t('orders.numberLabel')} <span className="tabular">#{order.number}</span>
+              {t('orders.numberLabel')} <bdi className="tabular">#{order.number}</bdi>
             </h3>
             <p className="text-sm text-muted">{formatDateTime(order.created_at, locale)}</p>
           </div>
@@ -115,7 +115,7 @@ export default function Orders() {
   const { user, loading: authLoading } = useAuth()
   const location = useLocation()
   const justPlaced = (location.state as { justPlaced?: string } | null)?.justPlaced
-  const { data: orders, loading, error } = useFetch(() => api.myOrders(), [])
+  const { data: orders, loading, error } = useApiData(() => api.myOrders())
 
   if (authLoading) return null
   if (!user) {

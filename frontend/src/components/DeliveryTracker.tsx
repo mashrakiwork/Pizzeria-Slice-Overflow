@@ -1,6 +1,6 @@
 import { CheckIcon, ScooterIcon } from './Icons'
 import { useTranslation } from 'react-i18next'
-import { useLocale } from '../lib/i18n'
+import { alongTrack, useDirection, useLocale } from '../lib/i18n'
 import { formatTime } from '../lib/format'
 import type { LiveTracking } from '../lib/useLiveTracking'
 
@@ -15,6 +15,7 @@ import type { LiveTracking } from '../lib/useLiveTracking'
 export default function DeliveryTracker({ live }: { live: LiveTracking }) {
   const { t } = useTranslation()
   const locale = useLocale()
+  const { rtl } = useDirection()
   const pct = live.progress * 100
 
   return (
@@ -22,11 +23,16 @@ export default function DeliveryTracker({ live }: { live: LiveTracking }) {
       {/* --- the road --- */}
       <div className="relative h-16">
         {/* The rider. Rides above the road, flipping between a cruising and a
-         * parked pose. `left` is a percentage of the same track the stops sit
-         * on, so it always lines up with them. */}
+         * parked pose. Positioned a percentage of the way along the same track
+         * the stops sit on, so it always lines up with them.
+         *
+         * Through alongTrack, not a bare `left`: `left` is the physical left
+         * edge whichever way the page runs, while the road below fills from
+         * `start-0`. On a Hebrew page that put the two in opposition and the
+         * rider drove away from the fill instead of at the head of it. */}
         <div
-          className="absolute bottom-6 transition-[left] duration-700 ease-linear"
-          style={{ left: `${pct}%`, transform: 'translateX(-50%)' }}
+          className="absolute bottom-6 transition-[inset-inline-start] duration-700 ease-linear"
+          style={alongTrack(pct, rtl)}
         >
           <ScooterIcon
             size={38}
@@ -38,8 +44,11 @@ export default function DeliveryTracker({ live }: { live: LiveTracking }) {
 
         {/* Road surface + the distance already covered. */}
         <div className="absolute inset-x-0 bottom-4 h-1.5 rounded-full bg-raise" />
+        {/* A gradient takes a physical angle, so the direction has to be named
+          * twice: the fill grows from `start-0`, and its colours have to run
+          * the same way or the bright end sits at the wrong end of the road. */}
         <div
-          className="absolute bottom-4 start-0 h-1.5 rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear"
+          className="absolute bottom-4 start-0 h-1.5 rounded-full bg-gradient-to-r from-flame to-ember transition-[width] duration-700 ease-linear rtl:bg-gradient-to-l"
           style={{ width: `${pct}%` }}
         />
 
@@ -49,10 +58,10 @@ export default function DeliveryTracker({ live }: { live: LiveTracking }) {
         {live.stops.map((stop, i) => (
           <span
             key={stop.key}
-            className={`absolute bottom-4 grid h-7 w-7 -translate-x-1/2 translate-y-1/2 place-items-center rounded-full ring-4 ring-ink transition-colors ${
+            className={`absolute bottom-4 grid h-7 w-7 place-items-center rounded-full ring-4 ring-ink transition-colors ${
               stop.reached ? 'bg-flame text-charcoal' : 'bg-raise text-muted'
             }`}
-            style={{ left: `${(i / (live.stops.length - 1)) * 100}%` }}
+            style={alongTrack((i / (live.stops.length - 1)) * 100, rtl, '50%')}
           >
             {stop.reached ? (
               <CheckIcon size={15} />

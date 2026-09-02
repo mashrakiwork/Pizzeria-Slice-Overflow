@@ -6,6 +6,14 @@
 const en = {
   brand: 'SliceOverflow',
 
+  // Strings that belong to no one screen. A label used by two pages lives
+  // here rather than being duplicated under each, which is how the sign-in
+  // page ended up with an English "Back to the menu" hard-coded into it while
+  // the builder's own copy of the same link was translated.
+  common: {
+    backToMenu: 'Back to the menu',
+  },
+
   nav: {
     home: 'Home',
     menu: 'Menu',
@@ -125,12 +133,12 @@ const en = {
 
   builder: {
     title: 'Build your pizza',
-    backToMenu: 'Back to menu',
     goToMenu: 'Go to the menu',
     startFrom: 'Start from a pizza',
     startFromHint: 'Pick a pizza from the menu, then make it yours here.',
     notFound: 'Pizza not found',
     yourToppings: 'Your toppings',
+    pizzaPreview: 'Preview of your pizza',
     priceBreakdown: 'Base {{base}} includes the toppings it comes with. Extras added: {{extras}}.',
     plusCrust: 'Plus {{amount}} for a gluten-free crust.',
     addToOrder: 'Add to order · {{amount}}',
@@ -307,6 +315,24 @@ const en = {
     haveAccount: 'Already have an account?',
     noAccount: 'New here?',
     failed: 'That did not work. Check the details and try again.',
+    // Validation and failure messages. Translated here rather than shown as
+    // whatever the server said, because the API's `detail` is authored in
+    // English and a Hebrew customer should never be handed one.
+    errors: {
+      emailRequired: 'Enter your email address.',
+      emailInvalid: 'That does not look like an email address. Check it reads like name@example.com.',
+      emailTaken: 'That address already has an account. Sign in instead, or use another address.',
+      passwordRequired: 'Enter your password.',
+      passwordShort_one: 'Use at least {{count}} character.',
+      passwordShort_other: 'Use at least {{count}} characters.',
+      badCredentials: 'That email and password do not match an account.',
+      phoneInvalid: 'Enter a phone number we can text.',
+      codeLength_one: 'The code is {{count}} digit.',
+      codeLength_other: 'The code is {{count}} digits.',
+      badCode: 'That code is wrong or has expired. Ask for a new one.',
+      checkDetails: 'Some of those details were not accepted. Check them and try again.',
+      server: 'Something went wrong at our end. Try again in a moment.',
+    },
   },
 
   about: {
@@ -401,8 +427,11 @@ const en = {
   },
 
   a11y: {
-    scrollLeft: 'Scroll left',
-    scrollRight: 'Scroll right',
+    // Previous/next, not left/right: which side each one is on depends on the
+    // language, and telling a Hebrew reader to "scroll left" to go back is
+    // both wrong and the sort of thing only a screen reader ever hears.
+    scrollPrevious: 'Previous',
+    scrollNext: 'Next',
     pagination: 'Pagination',
     previousPage: 'Previous page',
     nextPage: 'Next page',

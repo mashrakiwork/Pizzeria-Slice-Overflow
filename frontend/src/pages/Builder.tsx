@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import BackLink from '../components/BackLink'
 import PizzaCanvas from '../components/PizzaCanvas'
 import PlacementPicker from '../components/PlacementPicker'
 import ToppingSprite from '../components/ToppingSprite'
@@ -12,7 +13,7 @@ import { useMoney } from '../lib/money'
 import type { Topping, ToppingKind } from '../lib/types'
 import { useTranslation } from 'react-i18next'
 import { spriteFor, type Placement } from '../lib/toppingVisuals'
-import { useFetch } from '../lib/useFetch'
+import { useApiData } from '../lib/useFetch'
 
 const KIND_ORDER: { kind: ToppingKind; label: string }[] = [
   { kind: 'meat', label: 'builder.meats' },
@@ -44,11 +45,13 @@ export default function Builder() {
     editDraftRef.current = isEdit ? peekEditDraft(slug) : null
   }
 
-  const { data: product, loading: pLoading, error: pError } = useFetch(
+  // useApiData, not useFetch: both payloads are translated server-side, so
+  // switching language has to re-ask rather than re-render the English one.
+  const { data: product, loading: pLoading, error: pError } = useApiData(
     () => api.product(slug),
     [slug],
   )
-  const { data: toppings, loading: tLoading } = useFetch(() => api.toppings(), [])
+  const { data: toppings, loading: tLoading } = useApiData(() => api.toppings(), [])
 
   // Map of selected topping id -> placement region.
   const [selected, setSelected] = useState<Map<number, Placement>>(new Map())
@@ -60,8 +63,15 @@ export default function Builder() {
   const veganLocked = product?.is_vegan ?? false
   const gfAvailable = product?.is_gluten_free ?? false
 
+  // Which pizza the selection below was built for. Guards the effect against
+  // re-running when the *same* pizza comes back in another language: that is a
+  // new object, and re-initialising from it would silently throw away every
+  // topping the customer had chosen just because they switched to Hebrew.
+  const builtFor = useRef<string | null>(null)
+
   useEffect(() => {
-    if (!product) return
+    if (!product || builtFor.current === product.slug) return
+    builtFor.current = product.slug
     const draft = editDraftRef.current
     if (draft) {
       // Rebuild the pizza exactly as it was in the cart. Every restored
@@ -126,7 +136,11 @@ export default function Builder() {
     )
   }
 
-  if (pLoading || tLoading) return <Spinner />
+  // Only spin when there is nothing to show. A language switch refetches both
+  // of these, and blanking a half-built pizza back to a spinner to retranslate
+  // its labels is a worse answer than leaving the previous names up for the
+  // moment the request takes.
+  if ((pLoading && !product) || (tLoading && !toppings)) return <Spinner />
   if (pError || !product) return <ErrorBox message={pError ?? tr('builder.notFound')} />
 
   const extraTotal = selectedList
@@ -185,9 +199,7 @@ export default function Builder() {
 
   return (
     <div className="mx-auto flex h-[calc(100svh-var(--header-h)-var(--tabbar-h))] max-w-shell flex-col px-4 pt-4 lg:block lg:h-auto lg:py-10">
-      <Link to="/menu" className="shrink-0 text-sm font-medium text-muted hover:text-cream">
-        ← {tr('builder.backToMenu')}
-      </Link>
+      <BackLink to="/menu" label={tr('common.backToMenu')} className="shrink-0" />
 
       {/* Three stacked panes on a phone, two columns from `lg`.
         *

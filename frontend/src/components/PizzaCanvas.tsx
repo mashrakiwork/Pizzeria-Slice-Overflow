@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import ToppingSprite from './ToppingSprite'
 import { layoutToppings, spriteFor, type Placement } from '../lib/toppingVisuals'
 
@@ -27,6 +28,7 @@ const BASE_IMG = '/assets/pizza-base.png'
 const SPRITE_PERCENT = (54 / 460) * 100
 
 export default function PizzaCanvas({ toppings }: { toppings: PizzaTopping[] }) {
+  const { t } = useTranslation()
   // One shared layout so pieces from different toppings never stack.
   const layout = layoutToppings(toppings)
 
@@ -35,7 +37,7 @@ export default function PizzaCanvas({ toppings }: { toppings: PizzaTopping[] }) 
       {/* Cheese base */}
       <img
         src={BASE_IMG}
-        alt="Pizza base"
+        alt={t('builder.pizzaPreview')}
         className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)]"
       />
 
@@ -44,6 +46,11 @@ export default function PizzaCanvas({ toppings }: { toppings: PizzaTopping[] }) 
         t.positions.map((pos, i) => (
           <span
             key={`${t.id}-${i}`}
+            // Physical `left`, deliberately, and it does not mirror for
+            // Hebrew. The placement vocabulary the customer chose from is
+            // physical too - "Left half", "Top-right quarter" - so the pizza
+            // has to keep its sides whichever way the page runs, or the
+            // preview would contradict the label that put the topping there.
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
             // The percentage lives on this wrapper, not on the sprite. The
             // wrapper is absolutely positioned, so its percentage resolves

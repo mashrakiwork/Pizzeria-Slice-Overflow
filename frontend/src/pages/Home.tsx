@@ -9,7 +9,7 @@ import Reveal from '../components/Reveal'
 import HeroStage from '../components/hero/HeroStage'
 import { SectionHeading, Spinner } from '../components/StateBlocks'
 import { api } from '../lib/api'
-import { useFetch } from '../lib/useFetch'
+import { useApiData } from '../lib/useFetch'
 
 /**
  * The hero is a scroll track with a sticky stage inside it. Scrolling the track
@@ -35,7 +35,7 @@ function Hero() {
   // Read the topping count off the menu rather than hard-coding it: a number
   // typed into the copy goes stale the first time the menu changes, and
   // nothing tells you it has.
-  const { data: toppings } = useFetch(() => api.toppings(), [])
+  const { data: toppings } = useApiData(() => api.toppings())
   const trackRef = useRef<HTMLElement>(null)
   // The scene reads this every frame. Keeping it in a ref rather than state
   // means scrolling never re-renders React, one number, written in place.
@@ -80,7 +80,7 @@ function Hero() {
         {/* One soft pool of light behind the scene. A blurred disc, not a
           * linear ramp across the section, large flat ramps are what band. */}
         <div className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute left-[62%] top-1/3 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl" />
+          <div className="absolute start-[62%] top-1/3 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full bg-white/[0.05] blur-3xl rtl:translate-x-1/2" />
         </div>
 
         {/* Flex on a phone, grid side-by-side from md up.
@@ -172,10 +172,11 @@ function Hero() {
 }
 
 function FeaturedDeals() {
-  const { t, i18n } = useTranslation()
-  // Keyed on the language: menu copy is translated server-side, so switching
-  // language has to refetch rather than re-render the old payload.
-  const { data: deals, loading } = useFetch(() => api.deals(), [i18n.resolvedLanguage])
+  const { t } = useTranslation()
+  // useApiData keys the fetch on the language for us: menu copy is translated
+  // server-side, so switching language has to refetch rather than re-render
+  // the old payload.
+  const { data: deals, loading } = useApiData(() => api.deals())
   if (loading) return <Spinner />
   if (!deals || deals.length === 0) return null
 
@@ -202,13 +203,12 @@ function FeaturedDeals() {
 }
 
 function SignaturePizzas() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   // signature, not just the pizzas category: Build Your Own is a pizza and is
   // the opposite of a signature, so it belongs on the menu rather than in a row
   // of the kitchen's own recipes.
-  const { data: pizzas, loading } = useFetch(
-    () => api.products({ category: 'pizzas', signature: true }),
-    [i18n.resolvedLanguage],
+  const { data: pizzas, loading } = useApiData(() =>
+    api.products({ category: 'pizzas', signature: true }),
   )
   if (loading) return <Spinner />
   if (!pizzas) return null
@@ -252,7 +252,7 @@ function HowItWorks() {
         {steps.map((s, i) => (
           <Reveal key={s.title} delay={i * 120}>
             <div className="card hover-lift relative h-full p-6 text-center sm:p-7">
-              <span className="absolute right-4 top-3 font-display text-5xl font-bold text-line">
+              <span className="absolute end-4 top-3 font-display text-5xl font-bold text-line">
                 {i + 1}
               </span>
               <div className="animate-float text-4xl" style={{ animationDelay: `${i * 0.6}s` }}>

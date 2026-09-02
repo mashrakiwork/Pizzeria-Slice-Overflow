@@ -25,7 +25,7 @@ function SignInWall() {
 }
 
 export default function OrderTracking() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const locale = useLocale()
   const { number = '' } = useParams()
   const { user, loading: authLoading } = useAuth()
@@ -46,9 +46,12 @@ export default function OrderTracking() {
     }
   }, [number])
 
+  // Refetched on a language change as well as on sign-in: an order's line
+  // names are translated server-side, so the payload is only right for the
+  // language it was asked in.
   useEffect(() => {
     if (user) void load()
-  }, [user, load])
+  }, [user, load, i18n.resolvedLanguage])
 
   // The tracker ticks locally off the timestamps the server already sent, so
   // this page holds one connection's worth of data and no polling loop.
@@ -81,8 +84,12 @@ export default function OrderTracking() {
         {t('tracking.allOrders')}
       </Link>
 
+      {/* bdi around the number: an order code is a left-to-right run, and
+        * without the isolate the "#" is a neutral character that bidi drags to
+        * the far side of the digits on a Hebrew page. */}
       <h1 className="mt-3 font-display text-3xl font-bold">
-        Order <span className="tabular text-flame">#{order.number}</span>
+        {t('orders.numberLabel')}{' '}
+        <bdi className="tabular text-flame">#{order.number}</bdi>
       </h1>
       <p className="mt-1 text-sm text-muted">
         {t('tracking.placedAt', { time: formatDateTime(order.created_at, locale) })}

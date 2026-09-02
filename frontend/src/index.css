@@ -64,6 +64,35 @@
   --header-h: 4.25rem;
 }
 
+/* ------------------------------------------------------------------ *
+ * Writing direction.
+ *
+ * The page runs left-to-right in English and right-to-left in Hebrew, and
+ * `dir` on <html> is the only place that is decided (lib/i18n.ts,
+ * applyDocumentLanguage). Everything else follows from it, provided the
+ * stylesheet is written in LOGICAL properties:
+ *
+ *   ps-4 / pe-4    not  pl-4 / pr-4
+ *   ms-2 / me-2    not  ml-2 / mr-2
+ *   start-0 / end-0    not  left-0 / right-0
+ *   text-start         not  text-left
+ *   border-s / border-e    not  border-l / border-r
+ *
+ * A physical property is a bug unless it is inside a subtree deliberately
+ * pinned with dir="ltr" - the header and the mobile tab bar, so the cart
+ * never changes corners on a reader who switches language.
+ *
+ * Two things have no logical form and need the `rtl:` variant spelled out:
+ *
+ *   gradients, which take a physical angle:
+ *     bg-gradient-to-r rtl:bg-gradient-to-l
+ *   glyphs that point somewhere - chevrons, arrows, the delivery scooter:
+ *     rtl:-scale-x-100      (already baked into components/Icons.tsx)
+ *
+ * A value computed in JavaScript and written to an inline style is the third
+ * case, and it cannot be solved here at all; see `alongTrack` in lib/i18n.ts.
+ * ------------------------------------------------------------------ */
+
 html {
   scroll-behavior: smooth;
   /* A backstop so one over-wide element can never make the whole page scroll

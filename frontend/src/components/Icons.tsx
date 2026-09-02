@@ -7,6 +7,8 @@
 // would stay put while every label around them grew with the reader's font
 // size or the display's resolution.
 
+import { MIRROR_IN_RTL } from '../lib/i18n'
+
 type Props = { className?: string; size?: number; filled?: boolean }
 
 /** Design-time pixels to a resolution-independent length. */
@@ -93,9 +95,25 @@ export const CheckIcon = (p: Props) => (
   </Svg>
 )
 
-export const ChevronIcon = (p: Props) => (
-  <Svg {...p}>
+/**
+ * Chevron, pointing the way the reader is going.
+ *
+ * The mirroring is baked in rather than left to each call site: this glyph
+ * means "onward", and onward is leftward in Hebrew. Combines correctly with
+ * `rotate-180` for a "back" chevron, which then points the other way in both
+ * languages, still meaning back.
+ */
+export const ChevronIcon = ({ className = '', ...p }: Props) => (
+  <Svg {...p} className={`${MIRROR_IN_RTL} ${className}`}>
     <path d="m9 5 7 7-7 7" />
+  </Svg>
+)
+
+/** A plain arrow, for "back" links. Mirrors, for the same reason. */
+export const ArrowBackIcon = ({ className = '', ...p }: Props) => (
+  <Svg {...p} className={`${MIRROR_IN_RTL} ${className}`}>
+    <path d="M19 12H5" />
+    <path d="m11 6-6 6 6 6" />
   </Svg>
 )
 
@@ -128,13 +146,18 @@ export const FlameIcon = (p: Props) => (
   </Svg>
 )
 
-/** The delivery rider that rides the tracker on the order page. */
+/**
+ * The delivery rider that rides the tracker on the order page. Drawn facing right, mirrored under RTL so it always
+ * faces the way it is travelling - the tracker runs the reader's way, and a
+ * rider riding backwards up its own progress bar is the first thing anyone
+ * notices on a Hebrew page.
+ */
 export const ScooterIcon = ({ className = '', size = 30 }: Props) => (
   <svg
     viewBox="0 0 48 32"
     width={rem(size)}
     height={rem(size * (32 / 48))}
-    className={className}
+    className={`${MIRROR_IN_RTL} ${className}`}
     aria-hidden="true"
   >
     {/* Body */}

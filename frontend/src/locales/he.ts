@@ -15,6 +15,10 @@ type Loose<T> = {
 const he: Loose<typeof en> = {
   brand: 'SliceOverflow',
 
+  common: {
+    backToMenu: 'חזרה לתפריט',
+  },
+
   nav: {
     home: 'בית',
     menu: 'תפריט',
@@ -138,12 +142,12 @@ const he: Loose<typeof en> = {
 
   builder: {
     title: 'בנו את הפיצה שלכם',
-    backToMenu: 'חזרה לתפריט',
     goToMenu: 'מעבר לתפריט',
     startFrom: 'מתחילים מפיצה',
     startFromHint: 'בחרו פיצה מהתפריט, ואז התאימו אותה כאן.',
     notFound: 'הפיצה לא נמצאה',
     yourToppings: 'התוספות שלכם',
+    pizzaPreview: 'תצוגה מקדימה של הפיצה שלכם',
     priceBreakdown: 'הבסיס ב-{{base}} כולל את התוספות שמגיעות איתו. תוספות נוספות: {{extras}}.',
     plusCrust: 'ועוד {{amount}} עבור בצק ללא גלוטן.',
     addToOrder: 'הוספה להזמנה · {{amount}}',
@@ -321,6 +325,27 @@ const he: Loose<typeof en> = {
     haveAccount: 'כבר יש לכם חשבון?',
     noAccount: 'חדשים כאן?',
     failed: 'זה לא עבד. בדקו את הפרטים ונסו שוב.',
+    errors: {
+      emailRequired: 'הזינו כתובת אימייל.',
+      emailInvalid: 'זו לא נראית ככתובת אימייל. ודאו שהיא בנוסח name@example.com.',
+      emailTaken: 'לכתובת הזו כבר יש חשבון. התחברו במקום, או השתמשו בכתובת אחרת.',
+      passwordRequired: 'הזינו סיסמה.',
+      // ארבע צורות ריבוי, כפי שהעברית דורשת. באנגלית יש שתיים בלבד, ולכן
+      // הקטלוג הזה מצהיר על מפתחות שאין להם מקבילה שם.
+      passwordShort_one: 'השתמשו בתו אחד לפחות.',
+      passwordShort_two: 'השתמשו בשני תווים לפחות.',
+      passwordShort_many: 'השתמשו ב־{{count}} תווים לפחות.',
+      passwordShort_other: 'השתמשו ב־{{count}} תווים לפחות.',
+      badCredentials: 'האימייל והסיסמה האלה לא מתאימים לאף חשבון.',
+      phoneInvalid: 'הזינו מספר טלפון שאפשר לשלוח אליו הודעה.',
+      codeLength_one: 'הקוד הוא ספרה אחת.',
+      codeLength_two: 'הקוד הוא שתי ספרות.',
+      codeLength_many: 'הקוד הוא {{count}} ספרות.',
+      codeLength_other: 'הקוד הוא {{count}} ספרות.',
+      badCode: 'הקוד שגוי או פג תוקפו. בקשו קוד חדש.',
+      checkDetails: 'חלק מהפרטים לא התקבלו. בדקו אותם ונסו שוב.',
+      server: 'משהו השתבש אצלנו. נסו שוב בעוד רגע.',
+    },
   },
 
   about: {
@@ -425,8 +450,8 @@ const he: Loose<typeof en> = {
   },
 
   a11y: {
-    scrollLeft: 'גלילה שמאלה',
-    scrollRight: 'גלילה ימינה',
+    scrollPrevious: 'הקודם',
+    scrollNext: 'הבא',
     pagination: 'עימוד',
     previousPage: 'העמוד הקודם',
     nextPage: 'העמוד הבא',

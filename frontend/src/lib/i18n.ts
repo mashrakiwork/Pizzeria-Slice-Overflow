@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import { initReactI18next, useTranslation } from 'react-i18next'
@@ -23,6 +24,9 @@ export const LANGUAGES = {
 } as const
 
 export type Language = keyof typeof LANGUAGES
+
+/** Which way the page runs. One of the two values `<html dir>` ever takes. */
+export type Direction = (typeof LANGUAGES)[Language]['dir']
 
 export const LANGUAGE_CODES = Object.keys(LANGUAGES) as Language[]
 
@@ -141,6 +145,77 @@ export function useLocale(): string {
   const { i18n: instance } = useTranslation()
   return LANGUAGES[normalizeLanguage(instance.resolvedLanguage ?? instance.language)].locale
 }
+
+/* ------------------------------------------------------------------ *
+ * Writing direction.
+ *
+ * The rule for this codebase, in one line: **layout is expressed in
+ * logical properties, and JavaScript never asks which side is which.**
+ *
+ * CSS gets there on its own. `ps-4`, `me-2`, `start-0`, `text-start`,
+ * `border-s` and friends all resolve against the `dir` attribute
+ * `applyDocumentLanguage` stamps on <html>, so a component written in
+ * logical properties mirrors for Hebrew with no code path of its own.
+ * Physical `pl-4` / `left-0` / `text-left` are the bug, not the fix; the
+ * only place they are legitimate is inside a subtree that is deliberately
+ * pinned with `dir="ltr"` (the header and the mobile tab bar, so the cart
+ * never changes corners on you).
+ *
+ * Three things CSS cannot do for us, which is what the helpers below are:
+ *
+ *  1. A value computed in JS and written to an inline style. `left: 40%`
+ *     is physical however the page is running. Use `alongTrack`.
+ *  2. A glyph that points somewhere - a chevron, an arrow, the delivery
+ *     scooter. Mirrored with `MIRROR_IN_RTL`, which the icons in
+ *     components/Icons.tsx already carry, so call sites get it for free.
+ *  3. A gradient, which takes a physical angle. Use `to-r` plus
+ *     `rtl:bg-gradient-to-l` so the fill runs the way the reader does.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The active writing direction, plus the two forms of it that get used.
+ *
+ * `rtl` for a branch, `sign` for arithmetic: multiplying a physical offset
+ * by `sign` turns "12px toward the end" into the right number in either
+ * direction without an `if` at every call site.
+ */
+export function useDirection(): { dir: Direction; rtl: boolean; sign: 1 | -1 } {
+  const { i18n: instance } = useTranslation()
+  const dir = LANGUAGES[normalizeLanguage(instance.resolvedLanguage ?? instance.language)].dir
+  const rtl = dir === 'rtl'
+  return { dir, rtl, sign: rtl ? -1 : 1 }
+}
+
+/**
+ * Place an element a percentage of the way along a horizontal track.
+ *
+ * For anything whose position is a number the component works out - the
+ * rider on the delivery tracker, the stops it rides between - where a
+ * Tailwind class cannot reach. `inset-inline-start` is the logical twin of
+ * `left`, so 0% is the side the reader starts from and 100% the side they
+ * finish on, and the centring translate flips sign to match: under RTL the
+ * offset is measured from the right edge, so pulling the element back by
+ * half its width means pushing it *forward* on screen.
+ *
+ * Getting this wrong is not subtle. The scooter used to ride left-to-right
+ * over a progress bar that filled right-to-left, so on a Hebrew page it
+ * drove away from the destination it was supposed to be approaching.
+ */
+export function alongTrack(percent: number, rtl: boolean, y = '0'): CSSProperties {
+  return {
+    insetInlineStart: `${percent}%`,
+    transform: `translate(${rtl ? '50%' : '-50%'}, ${y})`,
+  }
+}
+
+/**
+ * Mirror a directional glyph under RTL.
+ *
+ * Only for icons that *point*: a chevron, an arrow, the scooter. A logo, a
+ * clock or a shopping cart is an object rather than a direction and must
+ * not be flipped - a mirrored brand mark just looks broken.
+ */
+export const MIRROR_IN_RTL = 'rtl:-scale-x-100'
 
 i18n.on('languageChanged', (lng) => applyDocumentLanguage(normalizeLanguage(lng)))
 void i18nReady.then(() =>
