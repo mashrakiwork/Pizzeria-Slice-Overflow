@@ -31,3 +31,9 @@ htmlcov/
 
 # Claude Code local config
 .claude/
+
+# Demo walkthrough clips: recorded by tools/record_demo.py, uploaded to GitHub
+# and embedded in the README by URL rather than committed, so the repository
+# never carries their weight.
+/docs/demo-*.mp4
+/docs/demo-*.gif

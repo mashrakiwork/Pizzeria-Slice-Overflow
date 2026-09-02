@@ -9,6 +9,55 @@ live delivery tracking, in English or Hebrew and priced in several currencies.
 It needs no configuration to run: `setup.bat` prepares it and `launch.bat`
 starts it, on SQLite by default or against PostgreSQL via Docker.
 
+## Walkthrough
+
+### Browsing the menu
+
+The scroll-driven hero boxes a pizza up as you scroll, then today's deals, the
+signature pizzas, and the menu filtered across pizzas, drinks, desserts and
+sides.
+
+https://github.com/user-attachments/assets/09410083-f7c7-4ac7-a7ef-403925fcca08
+
+### Building a pizza
+
+Pick one off the menu, pile on what you want, and drag each topping onto the
+half or the quarter you want it on - the preview redraws as you go and the
+price follows.
+
+https://github.com/user-attachments/assets/34f6cece-8025-480b-b8a7-c9635e550e32
+
+### Making an account
+
+Registering an account, signing out, and signing back in, landing back in the
+pizza builder.
+
+https://github.com/user-attachments/assets/415d17fc-fc44-4ada-8787-e7b0655067f5
+
+Email and password here; there is also phone-OTP guest checkout and Google and
+Apple sign-in. The last few seconds switch the page into Hebrew in the middle
+of a build - the layout mirrors and the toppings retranslate with the pizza
+still on the bench, no reload. [Two languages, one
+layout](#two-languages-one-layout) is how that works.
+
+### Checkout and live tracking
+
+The basket with its deal applied, the delivery details, and the order tracked
+from confirmed, through the oven and the ride, to delivered.
+
+https://github.com/user-attachments/assets/c5e7a399-3395-410f-b5f0-1dcf9745fcd3
+
+The basket prices itself on the server, and once the order is paid for it moves
+through a stage machine the client recomputes locally from the timestamps the
+API already sent - so the countdown ticks every second without a request every
+second.
+
+*All four clips are recorded by
+[`tools/record_demo.py`](tools/record_demo.py), which drives a headless Chrome
+through the real flows, so they can be re-recorded rather than going stale.
+They are uploaded to GitHub and embedded by URL, not committed, so the
+repository never carries their weight.*
+
 ## Features
 
 - **Menu** with category, search, and vegan / gluten-free filtering.
@@ -25,6 +74,9 @@ starts it, on SQLite by default or against PostgreSQL via Docker.
 - **Live delivery tracking** with a derived stage machine and a moving map.
 - **Multi-currency** (USD, ILS, EUR, GBP) using live exchange rates.
 - **Internationalised**: English and Hebrew, with full right-to-left layout.
+  Switching language re-lays the page out and re-fetches the server-translated
+  menu copy in place; nothing needs a reload. See [Two languages, one
+  layout](#two-languages-one-layout).
 - **Responsive**: a bottom tab bar on phones, and a scroll-driven 3D hero that
   falls back to a still image where WebGL or motion is unavailable.
 - **Payments** via Stripe test mode, with a built-in mock provider so the full
@@ -40,6 +92,43 @@ starts it, on SQLite by default or against PostgreSQL via Docker.
 | Payments  | Stripe (test mode), with a mock provider fallback |
 | Frontend  | React 19, TypeScript, Tailwind CSS v4, Vite, i18next, three.js |
 | Tooling   | Docker Compose, pytest, Ruff, oxlint |
+
+## Two languages, one layout
+
+The storefront is one codebase, not an English one with a Hebrew skin. In
+Hebrew the page genuinely runs the other way - the header, the cards, the
+delivery tracker, the arrows on the carousel - and none of it is a second set
+of components. One rule is what makes that cheap.
+
+**Layout is written in logical properties, and JavaScript never asks which side
+is which.** `ps-4`, `me-2`, `start-0`, `text-start` and `border-s` all resolve
+against the `dir` attribute that `applyDocumentLanguage` stamps on `<html>`, so
+a component written that way mirrors for Hebrew with no code path of its own.
+A physical `pl-4` or `left-0` is a bug, except inside a subtree deliberately
+pinned with `dir="ltr"` - the header and the mobile tab bar, so the cart never
+changes corners on a reader who switches language.
+
+Three things CSS cannot do on its own, each with one place that handles it:
+
+| Case | Handled by |
+|------|------------|
+| A position computed in JS, e.g. the delivery rider's place along the tracker | `alongTrack()` in [`lib/i18n.ts`](frontend/src/lib/i18n.ts) |
+| A glyph that points somewhere - chevron, arrow, the scooter | `MIRROR_IN_RTL`, baked into [`components/Icons.tsx`](frontend/src/components/Icons.tsx) so call sites get it free |
+| A gradient, which takes a physical angle | `bg-gradient-to-r rtl:bg-gradient-to-l` |
+
+Numbers and money are left to `Intl` rather than formatted by hand, because it
+already knows that a minus sign belongs in front of the digits in a
+right-to-left paragraph and emits the directional marks that keep it there. An
+order code or a `12×` quantity is wrapped in `<bdi>` for the same reason: `#`
+and `×` are bidi-neutral, and without the isolate the browser reorders them to
+the wrong end of the run.
+
+Language is a **fetch input**, not just a render input. Menu copy, deal titles
+and an order's line names are translated by the backend, so every request
+carries `Accept-Language` and every query is keyed on the active language via
+`useApiData` in [`lib/useFetch.ts`](frontend/src/lib/useFetch.ts). That is what
+makes a switch take effect immediately instead of leaving half the screen in
+the previous language until the page is reloaded.
 
 ## Getting started
 
@@ -71,9 +160,11 @@ Then start the app:
 launch.bat
 ```
 
-That opens the backend and the storefront in their own windows. The storefront
-is at http://localhost:5188 and the interactive API docs at
-http://localhost:8000/docs.
+That opens the backend and the storefront in their own windows, waits for the
+dev server to start listening, and then opens http://localhost:5188 in your
+browser. It waits rather than opening immediately because a browser pointed at
+Vite before Vite is up lands on a connection-refused page and never retries.
+The interactive API docs are at http://localhost:8000/docs.
 
 To stop them:
 
@@ -179,7 +270,7 @@ Pizzeria-Slice-Overflow/
 │       ├── components/   # shared UI
 │       ├── lib/          # cart, money, i18n, API client
 │       └── locales/      # English and Hebrew catalogues
-├── tools/                # asset pipeline (3D model, textures, images)
+├── tools/                # asset pipeline (3D model, textures, images) + demo recorder
 ├── setup.bat             # one-time setup for a fresh clone
 ├── launch.bat            # start the backend and the storefront
 ├── launch-mobile.bat     # the same, reachable from your phone
@@ -204,6 +295,7 @@ put in the visitor's hands, both disabled by setting
   so a demo left running for a week does not show an empty offers page.
 - *Skip the wait* fast-forwards your own order instead of watching a 30-minute
   delivery timer.
+
 
 ## Notes
 
