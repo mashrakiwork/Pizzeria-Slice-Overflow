@@ -35,6 +35,45 @@ export function setApiLanguage(lang: string): void {
   acceptLanguage = lang
 }
 
+/**
+ * A failed request, carrying the status alongside the message.
+ *
+ * The status is what callers actually branch on. A screen that wants to say
+ * "that address is already registered" in the reader's language needs to know
+ * the response was a 409; the server's own `detail` is authored in English and
+ * is a last-resort fallback, not something to show a Hebrew customer.
+ */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+/**
+ * Pull something readable out of an error body.
+ *
+ * FastAPI answers a schema violation with `detail` as a *list* of per-field
+ * objects, not a string, which the previous version dropped on the floor and
+ * replaced with "Request failed (422)". That is what a customer saw after
+ * typing an address the server's email validator rejected: a number, with no
+ * hint that the problem was the address or which field to go back to.
+ */
+function extractDetail(data: unknown, status: number): string {
+  const detail = (data as { detail?: unknown } | null)?.detail
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => (item as { msg?: unknown })?.msg)
+      .filter((msg): msg is string => typeof msg === 'string')
+    if (messages.length > 0) return messages.join('. ')
+  }
+  return `Request failed (${status})`
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method,
@@ -48,12 +87,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (!res.ok) {
     let detail = `Request failed (${res.status})`
     try {
-      const data = await res.json()
-      if (data?.detail) detail = typeof data.detail === 'string' ? data.detail : detail
+      detail = extractDetail(await res.json(), res.status)
     } catch {
       /* ignore non-JSON error bodies */
     }
-    throw new Error(detail)
+    throw new ApiError(detail, res.status)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
