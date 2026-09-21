@@ -17,7 +17,7 @@ The scroll-driven hero boxes a pizza up as you scroll, then today's deals, the
 signature pizzas, and the menu filtered across pizzas, drinks, desserts and
 sides.
 
-https://github.com/user-attachments/assets/9677a106-5145-475d-86a8-31cfd19703f7
+https://github.com/user-attachments/assets/d782b896-540b-4271-a1aa-4085135ef95a
 
 ### Building a pizza
 
@@ -25,14 +25,14 @@ Pick one off the menu, pile on what you want, and drag each topping onto the
 half or the quarter you want it on - the preview redraws as you go and the
 price follows.
 
-https://github.com/user-attachments/assets/32d36265-edd4-499e-bcdf-5b16308396d3
+https://github.com/user-attachments/assets/2338a6ae-782b-47ec-b78f-5ba438ea4984
 
 ### Making an account
 
 Registering an account, signing out, and signing back in, landing back in the
 pizza builder.
 
-https://github.com/user-attachments/assets/8f089011-a6d1-406e-a7b7-334c09cfeb65
+https://github.com/user-attachments/assets/be2bae61-9774-49e3-b23f-11316fb9f13b
 
 Email and password here; there is also phone-OTP guest checkout and Google and
 Apple sign-in. The last few seconds switch the page into Hebrew in the middle
@@ -45,7 +45,7 @@ layout](#two-languages-one-layout) is how that works.
 The basket with its deal applied, the delivery details, and the order tracked
 from confirmed, through the oven and the ride, to delivered.
 
-https://github.com/user-attachments/assets/fd982981-f555-4fe0-a963-82e220a03a9b
+https://github.com/user-attachments/assets/99b580ee-fe18-4915-8126-f257dd55c998
 
 The basket prices itself on the server, and once the order is paid for it moves
 through a stage machine the client recomputes locally from the timestamps the
