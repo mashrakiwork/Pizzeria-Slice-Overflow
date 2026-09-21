@@ -17,7 +17,7 @@ The scroll-driven hero boxes a pizza up as you scroll, then today's deals, the
 signature pizzas, and the menu filtered across pizzas, drinks, desserts and
 sides.
 
-https://github.com/user-attachments/assets/09410083-f7c7-4ac7-a7ef-403925fcca08
+https://github.com/user-attachments/assets/9677a106-5145-475d-86a8-31cfd19703f7
 
 ### Building a pizza
 
@@ -25,14 +25,14 @@ Pick one off the menu, pile on what you want, and drag each topping onto the
 half or the quarter you want it on - the preview redraws as you go and the
 price follows.
 
-https://github.com/user-attachments/assets/34f6cece-8025-480b-b8a7-c9635e550e32
+https://github.com/user-attachments/assets/32d36265-edd4-499e-bcdf-5b16308396d3
 
 ### Making an account
 
 Registering an account, signing out, and signing back in, landing back in the
 pizza builder.
 
-https://github.com/user-attachments/assets/415d17fc-fc44-4ada-8787-e7b0655067f5
+https://github.com/user-attachments/assets/8f089011-a6d1-406e-a7b7-334c09cfeb65
 
 Email and password here; there is also phone-OTP guest checkout and Google and
 Apple sign-in. The last few seconds switch the page into Hebrew in the middle
@@ -45,18 +45,12 @@ layout](#two-languages-one-layout) is how that works.
 The basket with its deal applied, the delivery details, and the order tracked
 from confirmed, through the oven and the ride, to delivered.
 
-https://github.com/user-attachments/assets/c5e7a399-3395-410f-b5f0-1dcf9745fcd3
+https://github.com/user-attachments/assets/fd982981-f555-4fe0-a963-82e220a03a9b
 
 The basket prices itself on the server, and once the order is paid for it moves
 through a stage machine the client recomputes locally from the timestamps the
 API already sent - so the countdown ticks every second without a request every
 second.
-
-*All four clips are recorded by
-[`tools/record_demo.py`](tools/record_demo.py), which drives a headless Chrome
-through the real flows, so they can be re-recorded rather than going stale.
-They are uploaded to GitHub and embedded by URL, not committed, so the
-repository never carries their weight.*
 
 ## Features
 
@@ -162,8 +156,7 @@ launch.bat
 
 That opens the backend and the storefront in their own windows, waits for the
 dev server to start listening, and then opens http://localhost:5188 in your
-browser. It waits rather than opening immediately because a browser pointed at
-Vite before Vite is up lands on a connection-refused page and never retries.
+browser.
 The interactive API docs are at http://localhost:8000/docs.
 
 To stop them:
@@ -172,13 +165,8 @@ To stop them:
 stop.bat
 ```
 
-Closing both windows stops the app just as well, but a server can outlive its
-window - a window closed the wrong way, or a reload worker left behind - and
-then the next `launch.bat` refuses to start because the port is still taken.
-`stop.bat` is the reliable way out: it closes the windows `launch.bat` opened,
-stops any backend or storefront still running **from this folder**, and reports
-whether ports 8000 and 5188 ended up free. It never touches Python or Node work
-belonging to anything else on the machine.
+It closes the windows `launch.bat` opened, stops any backend or storefront
+still running from this folder, and frees ports 8000 and 5188.
 
 `setup.bat` is safe to run again, and it is worth running after pulling changes
 that add a dependency or a database migration. It keeps the virtualenv it
