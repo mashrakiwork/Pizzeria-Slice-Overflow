@@ -9,48 +9,10 @@ live delivery tracking, in English or Hebrew and priced in several currencies.
 It needs no configuration to run: `setup.bat` prepares it and `launch.bat`
 starts it, on SQLite by default or against PostgreSQL via Docker.
 
-## Walkthrough
+## Demo
 
-### Browsing the menu
-
-The scroll-driven hero boxes a pizza up as you scroll, then today's deals, the
-signature pizzas, and the menu filtered across pizzas, drinks, desserts and
-sides.
-
-https://github.com/user-attachments/assets/d782b896-540b-4271-a1aa-4085135ef95a
-
-### Building a pizza
-
-Pick one off the menu, pile on what you want, and drag each topping onto the
-half or the quarter you want it on - the preview redraws as you go and the
-price follows.
-
-https://github.com/user-attachments/assets/2338a6ae-782b-47ec-b78f-5ba438ea4984
-
-### Making an account
-
-Registering an account, signing out, and signing back in, landing back in the
-pizza builder.
-
-https://github.com/user-attachments/assets/be2bae61-9774-49e3-b23f-11316fb9f13b
-
-Email and password here; there is also phone-OTP guest checkout and Google and
-Apple sign-in. The last few seconds switch the page into Hebrew in the middle
-of a build - the layout mirrors and the toppings retranslate with the pizza
-still on the bench, no reload. [Two languages, one
-layout](#two-languages-one-layout) is how that works.
-
-### Checkout and live tracking
-
-The basket with its deal applied, the delivery details, and the order tracked
-from confirmed, through the oven and the ride, to delivered.
-
-https://github.com/user-attachments/assets/99b580ee-fe18-4915-8126-f257dd55c998
-
-The basket prices itself on the server, and once the order is paid for it moves
-through a stage machine the client recomputes locally from the timestamps the
-API already sent - so the countdown ticks every second without a request every
-second.
+The videos and screenshots live on the public page:
+[Pizzeria-Slice-Overflow-Website](https://github.com/mashrakiwork/Pizzeria-Slice-Overflow-Website).
 
 ## Features
 
