@@ -1,18 +1,71 @@
+<div align="center">
+
 # 🍕 SliceOverflow
 
-A full-stack pizza ordering application: an async **FastAPI** backend with a
-**React + TypeScript** storefront. It covers a real ordering flow end to end,
-a menu, a visual pizza builder, a cart with server-authoritative pricing, a
-conditional deals and coupon engine, guest and social sign-in, checkout, and
-live delivery tracking, in English or Hebrew and priced in several currencies.
+### A complete pizza ordering experience, from the first scroll to the doorstep.
+
+**An async FastAPI backend and a React + TypeScript storefront, built end to end.**
+
+![FastAPI](https://img.shields.io/badge/backend-FastAPI-2ea44f?style=for-the-badge&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/frontend-React%20%2B%20TypeScript-7c5cff?style=for-the-badge&logo=react&logoColor=white)
+![English and Hebrew](https://img.shields.io/badge/languages-English%20%26%20Hebrew-e5484d?style=for-the-badge)
+![License](https://img.shields.io/badge/license-all%20rights%20reserved-555?style=for-the-badge)
+
+[**See it in action**](#see-it-in-action) &nbsp;·&nbsp; [**Features**](#features) &nbsp;·&nbsp; [**Tech stack**](#tech-stack) &nbsp;·&nbsp; [**Getting started**](#getting-started)
+
+</div>
+
+<br>
+
+https://github.com/user-attachments/assets/e285becd-928a-459d-aa6d-66ce1d47d24a
+
+<sub align="center">Real capture of the running app at 1080p60: the scroll-driven hero boxes a pizza up, then today's deals, the signature pizzas and the filtered menu.</sub>
+
+<br>
+
+## Why SliceOverflow
+
+A pizzeria looks simple until you build one properly. SliceOverflow covers the real ordering flow end to end: a menu, a visual pizza builder, a cart priced by the server, a deals and coupons engine, sign-in, checkout and live delivery tracking, in two languages and four currencies.
 
 It needs no configuration to run: `setup.bat` prepares it and `launch.bat`
 starts it, on SQLite by default or against PostgreSQL via Docker.
 
-## Demo
+|  |  |
+|---|---|
+| 🍕 **A builder you can see** | Drag each topping onto the half or quarter you want. The preview redraws and the price follows. |
+| 💰 **Prices the client can't fake** | The basket is priced on the server, with the best deal applied per line and coupons stacked on top. |
+| 🌍 **Two languages, one layout** | Hebrew runs right to left on the same components, and switching needs no reload. |
+| 🛵 **Tracking that feels alive** | The order moves from confirmed through the oven and the ride to delivered, with a countdown that ticks without a request every second. |
 
-The videos and screenshots live on the public page:
-[Pizzeria-Slice-Overflow-Website](https://github.com/mashrakiwork/Pizzeria-Slice-Overflow-Website).
+<br>
+
+## See it in action
+
+### 1 · Build your pizza
+
+Pick one off the menu, pile on what you want, and drag each topping onto the half or quarter you want it on.
+
+https://github.com/user-attachments/assets/69625dab-33ce-4dff-993a-65317d8eb6be
+
+<br>
+
+### 2 · Make an account
+
+Register, sign out and sign back in, landing back in the builder. The last few seconds switch the page into Hebrew mid-build: the layout mirrors and the toppings retranslate with the pizza still on the bench, no reload.
+
+https://github.com/user-attachments/assets/a27714e0-b37b-41d2-a8a4-9713c0715c34
+
+<p align="center"><sub>Email and password here. Phone-OTP guest checkout and Sign in with Google and Apple are also supported.</sub></p>
+
+<br>
+
+### 3 · Check out and track it
+
+The basket with its deal applied, the delivery details, and the order tracked from confirmed to delivered.
+
+https://github.com/user-attachments/assets/960c6fde-6241-41ef-83b4-ad9ce43bc704
+
+<br>
 
 ## Features
 
@@ -254,3 +307,7 @@ delivery is simulated, and no real orders are fulfilled. Some source assets
 (the 3D model, its textures, and photography) are third-party and are not
 committed to the repository; only the derived web versions are, and the tools
 that produce them live in [`tools/`](tools/).
+
+## License
+
+Source available, all rights reserved. See [LICENSE](LICENSE). Third-party assets are credited in [CREDITS.md](CREDITS.md).
