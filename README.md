@@ -17,7 +17,7 @@
 
 <br>
 
-https://github.com/user-attachments/assets/e285becd-928a-459d-aa6d-66ce1d47d24a
+https://github.com/user-attachments/assets/97030391-4843-4c0a-9f6c-9f697224cae6
 
 <sub align="center">Real capture of the running app at 1080p60: the scroll-driven hero boxes a pizza up, then today's deals, the signature pizzas and the filtered menu.</sub>
 
@@ -45,7 +45,7 @@ starts it, on SQLite by default or against PostgreSQL via Docker.
 
 Pick one off the menu, pile on what you want, and drag each topping onto the half or quarter you want it on.
 
-https://github.com/user-attachments/assets/69625dab-33ce-4dff-993a-65317d8eb6be
+https://github.com/user-attachments/assets/fe42469f-981a-4f68-829c-66dd2c91e937
 
 <br>
 
@@ -53,7 +53,7 @@ https://github.com/user-attachments/assets/69625dab-33ce-4dff-993a-65317d8eb6be
 
 Register, sign out and sign back in, landing back in the builder. The last few seconds switch the page into Hebrew mid-build: the layout mirrors and the toppings retranslate with the pizza still on the bench, no reload.
 
-https://github.com/user-attachments/assets/a27714e0-b37b-41d2-a8a4-9713c0715c34
+https://github.com/user-attachments/assets/768345b3-11d1-4825-8c0a-3fdff394a83e
 
 <p align="center"><sub>Email and password here. Phone-OTP guest checkout and Sign in with Google and Apple are also supported.</sub></p>
 
@@ -63,7 +63,7 @@ https://github.com/user-attachments/assets/a27714e0-b37b-41d2-a8a4-9713c0715c34
 
 The basket with its deal applied, the delivery details, and the order tracked from confirmed to delivered.
 
-https://github.com/user-attachments/assets/960c6fde-6241-41ef-83b4-ad9ce43bc704
+https://github.com/user-attachments/assets/0454232c-5079-4bac-9984-0ecbb072ed58
 
 <br>
 
